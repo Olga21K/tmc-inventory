@@ -1,0 +1,38 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Заявка клинера · ЧистоДел</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#f2f6f5;color:#193936;font:16px Inter,Arial,sans-serif}main{max-width:740px;margin:auto;padding:24px 14px 100px}header{color:#17746e;font-weight:bold}h1{font-size:27px}h2{font-size:19px;margin-top:24px}article{display:flex;align-items:center;gap:8px;padding:12px 8px;background:white;border-bottom:1px solid #d5e0dc;flex-wrap:wrap}label{flex:1;min-width:120px}input,button,select{font:inherit;border:1px solid #aebfba;border-radius:8px;padding:9px}input[type=checkbox]{width:20px;height:20px;vertical-align:middle}input.qty{width:72px}input.unit{width:88px}#search{width:100%}footer{position:fixed;bottom:0;background:white;left:0;right:0;padding:12px;display:flex;justify-content:center;gap:8px}button{background:#176c68;color:white}button:disabled{opacity:.5}#status{position:sticky;top:0;background:#f2f6f5;padding:6px 0}</style>
+<main><header>ЧистоДел · Кабинет клинера</header><h1>Заявка на материалы</h1><p id="subtitle"></p><p id="status" role="status">Загрузка…</p><input id="search" placeholder="Поиск по названию" aria-label="Поиск"><p id="noMatches" hidden>По вашему запросу ничего не найдено.</p><section id="list"></section></main>
+<footer><button id="save" disabled>Сохранить черновик</button><button id="send" disabled>Передать менеджеру</button></footer>
+<script>
+const el=id=>document.getElementById(id),site=new URLSearchParams(location.search).get('site');
+let data,records=[],busy=false;
+async function api(action,extra={}){const r=await fetch('/tmc/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,site,screen:'cleaner',...extra})});const v=await r.json();if(!r.ok)throw Error(v);return v}
+function controls(){const off=!data||busy||data.sent||data.preview;el('save').disabled=off;el('send').disabled=off||!records.some(r=>r.check.checked)}
+function render(v){
+ data=v;records=[];el('list').replaceChildren();el('subtitle').textContent=v.name+' · '+v.period;
+ el('status').textContent=v.preview?'Предпросмотр. Можно отметить позиции и попробовать ввод.':v.sent?'Заявка передана менеджеру.':'Отметьте нужные позиции и укажите количество.';
+ let group=Symbol();
+ for(const [id,name,category,unit,amount,storedUnit] of v.items){
+  if(category!==group){group=category;const h=document.createElement('h2');h.textContent=category||'Уточнить';el('list').append(h)}
+  const row=document.createElement('article'),label=document.createElement('label'),check=document.createElement('input'),qty=document.createElement('input'),u=document.createElement('input');
+  check.type='checkbox';check.checked=amount!=null;check.disabled=v.sent;label.append(check,' '+name);qty.className='qty';qty.placeholder='Кол-во';qty.inputMode='decimal';qty.setAttribute('aria-label','Количество '+name);qty.value=amount??'';u.className='unit';u.placeholder='Ед. изм.';u.setAttribute('aria-label','Единица измерения '+name);u.value=unit||storedUnit||'';u.readOnly=!!unit;
+  const toggle=()=>{qty.disabled=u.disabled=v.sent||!check.checked;controls()};check.onchange=()=>{toggle();if(check.checked)qty.focus()};toggle();row.append(label,qty,u);el('list').append(row);records.push({id,name,check,qty,u,row,heading:row.previousElementSibling.tagName==="H2"?row.previousElementSibling:records[records.length-1].heading})
+ }controls();el('search').oninput()
+}
+el('search').oninput=()=>{const term=el('search').value.trim().toLowerCase();const found=new Set();for(const r of records){const match=r.name.toLowerCase().includes(term);r.row.style.display=match?'':'none';if(match)found.add(r.heading)}for(const h of el('list').querySelectorAll('h2'))h.hidden=!found.has(h);el('noMatches').hidden=!term||found.size>0};
+async function submit(send){
+ const lines=[];for(const r of records.filter(r=>r.check.checked)){const q=r.qty.value.trim().replace(',','.');if(!/^\d{1,7}(\.\d{1,3})?$/.test(q)||Number(q)<=0||!r.u.value.trim()){el('search').value='';el('search').oninput();(!r.u.value.trim()?r.u:r.qty).focus();el('status').textContent='Укажите количество и единицу: '+r.name;return}lines.push([r.id,q,r.u.value.trim()])}
+ if(send&&!confirm('Передать заявку менеджеру? Выбрано позиций: '+lines.length))return;
+ busy=true;controls();el('list').inert=true;
+ try{render(await api(send?'clean-send':'clean-save',{version:data.version,lines}));if(!send)el('status').textContent='Черновик сохранён.'}catch(e){el('status').textContent=e.message}finally{busy=false;el('list').inert=false;controls()}
+}
+el('save').onclick=()=>submit(false);el('send').onclick=()=>submit(true);
+(async()=>{
+ if(location.protocol==='file:'){
+  el('status').textContent='Для загрузки списка объекта откройте кабинет через личный диалог с ботом MAX.';
+  const link=document.createElement('a');link.href='https://max.ru/id231105496738_2_bot';link.textContent='Открыть бота «Учёт ТМЦ»';el('status').after(link);
+  el('search').hidden=true;document.querySelector('footer').hidden=true;document.querySelector('footer').style.display='none';return;
+ }
+ const token=location.hash.slice(1);history.replaceState(null,'',location.pathname+location.search);
+ try{render(await api(token?'login':'clean-read',token?{token}:{}))}catch(e){el('status').textContent=e.message}
+})();
+</script></html>
