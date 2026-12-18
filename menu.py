@@ -1,3 +1,5 @@
+import work_chat
+import workday
 import manager_help
 import re
 import access
@@ -12,17 +14,21 @@ def screen(db, uid, route):
     if not rights:
         return {'text': 'Доступ к объектам пока не выдан.', 'attachments': []}
     role = rights[0][0]
+    if role==workday.ROLE or ((route=='work' or route.startswith('wd:')) and role in ('Менеджер','Руководитель')):
+        return work_chat.screen(db,uid,route)
+    with db:
+        db.execute('DELETE FROM work_keyboard WHERE actor=?',(uid,))
     allowed = {name for _, name in rights}
     sites = [(i,n) for i,n in db.execute('SELECT id,name FROM objects ORDER BY name') if n in allowed]
     if role in ('Менеджер','Руководитель') and (route=='guide' or re.fullmatch(r'guide-(?:topic|list):\d{1,3}',route or '')):
         return manager_help.screen(db,uid,route)
     choices = []
-    title = role + ' · Учёт ТМЦ'
+    title = workday.title(role) + ' · Управление объектами'
     match = re.fullmatch(r'(sites|stock):(\d{1,8})(?::(\d{1,8}))?',route or '')
     order = re.fullmatch(r'(draft|ask|pick|submit|incoming|take):(\d{1,8}):(\d{1,8})',route or '')
     count = re.fullmatch(r'(countstart|countedit|countsame|countbatch|countlist|countreview|countpost):(\d{1,10}):(\d{1,10})',route or '')
     if role=='Руководитель' and (route=='staff' or route.startswith('staff:')):
-        title,choices=staff.view(db,sites,route)
+        title,choices=staff.view(db,sites,route,uid)
     elif count and role in ('Руководитель','Менеджер') and (count[1]!='countstart' or int(count[2]) in dict(sites)):
         title,choices = inventory.view(db,uid,sites,count[1],int(count[2]),int(count[3]))
     elif order and int(order[2]) in dict(sites):
@@ -82,5 +88,6 @@ def screen(db, uid, route):
         with db:
             mobile.init(db)
             token=mobile.issue(db,uid,'invite',900)
+        buttons.insert(0,[{'type':'callback','text':'Мой рабочий день','payload':'work'}])
         buttons.insert(0,[{'type':'link','text':'Кабинет менеджера','url':mobile.ORIGIN+'/tmc/#'+token}])
     return {'text':title,'attachments':[{'type':'inline_keyboard','payload':{'buttons':buttons}}]}

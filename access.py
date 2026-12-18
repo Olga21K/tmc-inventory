@@ -33,7 +33,7 @@ def assign(db, data):
     sites = set(map(int,data.get('site',[])))
     if not db.execute('SELECT 1 FROM access_requests WHERE user_id=?',(uid,)).fetchone():
         raise ValueError()
-    if role not in ('Менеджер','Клинер','Отозвать') or (role == 'Клинер' and len(sites)!=1) or (role == 'Менеджер' and not sites):
+    if role not in ('Менеджер','Менеджер объектов','Клинер','Отозвать') or (role == 'Клинер' and len(sites)!=1) or (role in ('Менеджер','Менеджер объектов') and not sites):
         raise ValueError()
     if not sites.issubset({i for i, in db.execute('SELECT id FROM objects')}):
         raise ValueError()
@@ -50,7 +50,10 @@ def form(db, uid, token):
     selected = {name for _,name in current}
     options = ''.join(f'<option value="{i}" {"selected" if name in selected else ""}>{html.escape(name)}</option>'
                       for i,name in db.execute('SELECT id,name FROM objects ORDER BY name'))
-    roles = ''.join(f'<option {"selected" if current and current[0][0]==r else ""}>{r}</option>' for r in ('Клинер','Менеджер','Отозвать'))
+    roles = ''.join(f'<option value="{r}" {"selected" if current and current[0][0]==r else ""}>{"Старший менеджер" if r=="Менеджер" else r}</option>' for r in ('Клинер','Менеджер','Менеджер объектов','Отозвать'))
     return (f'<form method="post" action="/access"><input type="hidden" name="token" value="{token}">'
-            f'<input type="hidden" name="uid" value="{uid}"><label>Роль <select name="role">{roles}</select></label>'
+            f'<input type="hidden" name="uid" value="{uid}"><label>Роль <select name="role" onchange="this.form.querySelector(&quot;span&quot;).hidden=this.selectedIndex%3===0">{roles}</select></label>'
+            f'<span {"hidden" if not current or current[0][0]=="Клинер" else ""}>'
+            '<button type="button" onclick="for(const o of this.form.elements.site.options)o.selected=true">Выбрать все объекты</button>'
+            '<button type="button" onclick="this.form.elements.site.selectedIndex=-1">Снять выбор</button></span>'
             f'<label> Объекты <select multiple name="site">{options}</select></label><button>Сохранить доступ</button></form>')

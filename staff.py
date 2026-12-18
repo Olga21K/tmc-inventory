@@ -1,3 +1,4 @@
+import workday
 import hashlib
 import secrets
 import time
@@ -32,7 +33,7 @@ def grant_invite(db,invite,uid,name):
         db.execute("UPDATE staff_invites SET expires=0 WHERE role='Клинер' AND site=? AND approved=0 AND id<>?",(site,number))
     db.execute('INSERT OR IGNORE INTO access_requests VALUES(?,?)',(uid,name))
     db.execute('INSERT OR IGNORE INTO grants VALUES(?,?,?)',(uid,site,role))
-    if role=='Менеджер':
+    if role in ('Менеджер',workday.ROLE):
         db.execute('INSERT OR IGNORE INTO grants SELECT ?,site,? FROM invite_sites WHERE invite=?',(uid,role,number))
     db.execute('UPDATE staff_invites SET approved=1,claim=?,name=? WHERE id=?',(uid,name,number))
     return 'Доступ открыт. Напишите «Меню», чтобы начать работу.'
@@ -45,32 +46,37 @@ def finish_pending(db):
             grant_invite(db,(number,role,site),uid,name)
 
 
-def view(db,sites,route):
+def view(db,sites,route,uid):
     parts=route.split(':')
     action=parts[1] if len(parts)>1 else ''
     num=int(parts[2]) if len(parts)>2 and parts[2].isdigit() else 0
     names=dict(sites)
-    if action in ('clean','manager','demo'):
+    if action in ('visitor','issuev'):
+        sites=[r[:2] for r in workday.sites(db,uid)]
+        names=dict(sites)
+        if not sites:
+            return 'Нет объектов для назначения.',[('К сотрудникам','staff')]
+    if action in ('clean','manager','demo','visitor'):
         page=min(num,(len(sites)-1)//8)
-        dest={'clean':'issuec','manager':'issuem','demo':'preview'}[action]
+        dest={'clean':'issuec','manager':'issuem','demo':'preview','visitor':'issuev'}[action]
         buttons=[(n,f'staff:{dest}:{i}') for i,n in sites[8*page:8*page+8]]
         if page: buttons.append(('Назад',f'staff:{action}:{page-1}'))
         if (page+1)*8<len(sites): buttons.append(('Дальше',f'staff:{action}:{page+1}'))
         return 'Выберите объект',buttons
-    if action in ('issuec','issuem') and num in names:
+    if action in ('issuec','issuem','issuev') and num in names:
         code=secrets.token_hex(6)
-        role='Клинер' if action=='issuec' else 'Менеджер'
+        role={'issuec':'Клинер','issuem':'Менеджер','issuev':workday.ROLE}[action]
         with db:
             if role=='Клинер':
                 db.execute("UPDATE staff_invites SET expires=0 WHERE role=? AND site=? AND approved=0",(role,num))
             db.execute('INSERT INTO staff_invites(digest,role,site,expires) VALUES(?,?,?,?)',(hashlib.sha256(code.encode()).hexdigest(),role,num,time.time()+3600*hours(role)))
-        return f'{role} · {names[num]}\nПередайте сотруднику эту команду для личного чата с ботом. Код действует {hours(role)} ч.\n\n/код {code}', [('К сотрудникам','staff')]
+        return f'{workday.title(role)} · {names[num]}\nПередайте сотруднику эту команду для личного чата с ботом. Код действует {hours(role)} ч.\n\n/код {code}', [('К сотрудникам','staff')]
     if action in ('preview','sample') and num in names:
         if action=='preview':
             return f'Просмотр · Клинер · {names[num]}',[('Заявка на следующий месяц',f'staff:sample:{num}')]
         cats=db.execute("SELECT COALESCE(NULLIF(c.category,''),'Уточнить'),COUNT(*) FROM opening_stock s JOIN catalog c ON c.official_name=s.item WHERE s.site=? GROUP BY 1 ORDER BY 1",(names[num],)).fetchall()
         return 'Ассортимент для заявки · '+names[num]+'\n'+'\n'.join(f'{c}: {n}' for c,n in cats),[('Назад',f'staff:preview:{num}')]
-    buttons=[('Код для клинера','staff:clean:0'),('Код для менеджера','staff:manager:0'),('Посмотреть кабинет клинера','staff:demo:0')]
+    buttons=[('Код для клинера','staff:clean:0'),('Код для старшего менеджера','staff:manager:0'),('Код для менеджера объектов','staff:visitor:0'),('Посмотреть кабинет клинера','staff:demo:0')]
     return 'Сотрудники · приглашения',buttons
 
 
@@ -84,7 +90,9 @@ def cabinet(db,uid,sites,p):
     names=dict(sites);result={}
     if p['action']=='staff-create':
         role=p['role']; ids=sorted({int(x) for x in p['sites']})
-        if role not in ('Менеджер','Клинер') or not ids or not set(ids)<=names.keys() or (role=='Клинер' and len(ids)!=1):
+        if role==workday.ROLE and not set(ids)<={r[0] for r in workday.sites(db,uid)}:
+            raise ValueError('Выберите только объекты обслуживания, без офиса и машин.')
+        if role not in ('Менеджер','Клинер',workday.ROLE) or not ids or not set(ids)<=names.keys() or (role=='Клинер' and len(ids)!=1):
             raise ValueError('Выберите роль и объекты. Для клинера нужен один объект.')
         code=secrets.token_hex(6)
         if role=='Клинер':

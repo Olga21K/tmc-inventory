@@ -1,3 +1,4 @@
+import workday
 import equipment
 import hashlib
 import json
@@ -13,6 +14,8 @@ import access
 import inventory
 import cleaner
 import receipt
+import invoices
+import recognition
 import purchasing
 import transfers
 import prices
@@ -63,6 +66,19 @@ def items(db,session):
 def operate(db,uid,action,p):
     if action.startswith('clean-'):
         return cleaner.handle(db,uid,action,p)
+    if action=='work-role':
+        return workday.allowed(db,uid)
+    if action.startswith('work-'):
+        return workday.handle(db,uid,p)
+    if workday.allowed(db,uid)==workday.ROLE:
+        if action=='sites':
+            return [r[:2] for r in workday.sites(db,uid)]
+        if action=='owner-capability':
+            return False
+        if action=='desktop-code':
+            db.execute("DELETE FROM mobile_keys WHERE uid=? AND kind='desktop'",(uid,))
+            return issue(db,uid,'desktop',300)
+        raise PermissionError()
     sites=permitted(db,uid)
     if not sites:
         raise PermissionError()
@@ -71,6 +87,8 @@ def operate(db,uid,action,p):
         if central and central not in sites:sites=[*sites,central]
     if action=='sites':
         return sites
+    if action=='visit-ids':
+        return [r[0] for r in workday.sites(db,uid)]
     if action=='locate-asset':
         return asset_site(db,uid,int(p['asset']))
     if action=='dashboard':
@@ -91,11 +109,22 @@ def operate(db,uid,action,p):
         return transfers.handle(db,uid,sites,action,p)
     if action in ('purchase-list','purchase-approve','purchase-extra','supplier-set'):
         return purchasing.handle(db,uid,sites,action,p)
+    if action=='invoice-upload':
+        return invoices.upload(db,uid,p)
     if action in ('receipt','receipt-save','receipt-notes','receipt-terms'):
-        return receipt.handle(db,uid,action,p)
+        result=receipt.handle(db,uid,action,p)
+        if action=='receipt-notes':
+            result['vendors']=[name for name,_ in workday.vendors(db)]
+        return result
     if action=='invoices':
         owner=db.execute('SELECT 1 FROM owner WHERE uid=?',(uid,)).fetchone()
-        return db.execute("SELECT id,filename,note,datetime(received,'+3 hours') FROM invoice_inbox WHERE uploader=? OR ? ORDER BY id DESC LIMIT 100",(uid,bool(owner))).fetchall()
+        return db.execute("""SELECT id,filename,note,datetime(received,'+3 hours'),
+          CASE WHEN EXISTS(SELECT 1 FROM receipt_draft WHERE invoice=i.id)
+            THEN CASE WHEN EXISTS(SELECT 1 FROM receipt_draft WHERE invoice=i.id AND ordered>coalesce(warehouse,0)+coalesce(car,0)+0.00001)
+              THEN 'К приёмке' ELSE 'Принято' END
+            ELSE coalesce(r.status,'Ожидает разбора') END
+          FROM invoice_inbox i LEFT JOIN recognition r ON r.invoice=i.id
+          WHERE uploader=? OR ? ORDER BY id DESC LIMIT 100""",(uid,bool(owner))).fetchall()
     if action=='desktop-code':
         db.execute("DELETE FROM mobile_keys WHERE uid=? AND kind='desktop'",(uid,))
         return issue(db,uid,'desktop',300)
@@ -105,7 +134,12 @@ def operate(db,uid,action,p):
     if action in ('equipment-history','repair-save','equipment-past-save'):
         if action=='equipment-past-save' and int(p['previousSite']) not in dict(sites):raise PermissionError()
         if action!='equipment-history':db.execute('BEGIN IMMEDIATE')
-        return equipment.history(db,site,p)
+        history=equipment.history(db,site,p)
+        history['visits']=db.execute("""SELECT r.request,w.started,coalesce(a.name,'Сотрудник')
+            FROM work_link l JOIN equipment_repair r ON r.id=l.ref
+            JOIN work_log w ON w.id=l.entry LEFT JOIN access_requests a ON a.user_id=w.actor
+            WHERE l.kind='Р' AND r.asset=? AND w.site=? ORDER BY w.started""",(p['asset'],site)).fetchall()
+        return history
     if action in ('equipment-view','equipment-save'):
         if action=='equipment-save':
             db.execute('BEGIN IMMEDIATE')
@@ -195,6 +229,8 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
+        if self.path=='/tmc/?resource=workday':
+            return self.reply(200,(ROOT/'workday.js').read_bytes(),'application/javascript')
         if self.path=='/tmc/?resource=qr-generator':
             return self.reply(200,(ROOT/'qr-generator.js').read_bytes(),'application/javascript')
         if self.path.split('?')[0] not in ('/tmc/','/tmc/cleaner'):
@@ -207,7 +243,7 @@ class Handler(BaseHTTPRequestHandler):
         db=sqlite3.connect(ROOT/'inventory.sqlite3')
         try:
             size=int(self.headers.get('Content-Length',0))
-            if not 0<size<=65536:
+            if not 0<size<=800000:
                 raise ValueError('Размер запроса')
             p=json.loads(self.rfile.read(size))
             login=p['action'] in ('login','login-code')
@@ -247,7 +283,10 @@ class Handler(BaseHTTPRequestHandler):
 if __name__=='__main__':
     with sqlite3.connect(ROOT/'inventory.sqlite3') as db:
         init(db)
+        workday.init(db)
         receipt.init(db)
+        invoices.init(db)
+        recognition.init(db)
         transfers.init(db)
         prices.init(db)
         costs.init(db)

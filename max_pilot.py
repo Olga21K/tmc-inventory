@@ -1,4 +1,6 @@
 """Первичная регистрация сотрудников в личном диалоге MAX."""
+import work_chat
+import workday
 import re
 import mobile
 import manager_help
@@ -120,6 +122,13 @@ def handle(event, db):
         ok = access.activate(db,uid,text.split(maxsplit=1)[1])
         reply = 'Доступ руководителя подтверждён. Напишите «Объекты».' if ok else 'Код не подошёл или истёк.'
     elif rights := access.scopes(db,uid):
+        if text and text not in ('меню','/start','объекты','отчёты') and work_chat.waiting(db,uid):
+            answer=work_chat.screen(db,uid,text=message['body']['text'])
+            api('POST','/messages?'+urlencode({'user_id':uid}),answer)
+            return
+        if rights[0][0]==workday.ROLE:
+            api('POST','/messages?'+urlencode({'user_id':uid}),screen(db,uid,'work'))
+            return
         body=message.get('body') or {}
         audio=next((a for a in body.get('attachments') or [] if a.get('type')=='audio'),None)
         if audio and rights[0][0] in ('Менеджер','Руководитель'):
@@ -189,6 +198,8 @@ def main():
     db = sqlite3.connect(Path(__file__).with_name('inventory.sqlite3'))
     access.init(db)
     staff.init(db)
+    workday.init(db)
+    work_chat.init(db)
     manager_help.init(db)
     invoices.init(db)
     recognition.init(db)
@@ -199,6 +210,7 @@ def main():
     db.execute('CREATE TABLE IF NOT EXISTS max_cursor(id INTEGER PRIMARY KEY,marker INTEGER)')
     while True:
         try:
+            workday.remind(db,lambda uid,text:api('POST',f'/messages?user_id={uid}',{'text':text}))
             deliver_requests(db,lambda uid,text:api('POST',f'/messages?user_id={uid}',{'text':text}))
             marker = db.execute('SELECT marker FROM max_cursor WHERE id=1').fetchone()
             params = {'timeout': 20}

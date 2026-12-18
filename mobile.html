@@ -1,7 +1,16 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Инвентаризация · ЧистоДел</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f7f6;color:#173431;font:16px Inter,Arial,sans-serif}main{max-width:760px;margin:auto;padding:20px 14px 90px}header{color:#197674;font-weight:700}h1{font-size:28px}button,input,select{font:inherit;padding:10px;border:1px solid #aebfba;border-radius:8px;background:white;color:inherit}button{cursor:pointer}select,#search{width:100%;margin:7px 0}article{display:grid;grid-template-columns:1fr 84px 40px;gap:8px;align-items:center;padding:12px;background:white;border-bottom:1px solid #dde5e2}article small{display:block;color:#546a65;margin-top:4px}article input{width:100%}input[type=checkbox]{width:22px;height:22px}#tools{margin:12px 0}footer{position:fixed;bottom:0;left:0;right:0;background:#fff;padding:12px;display:flex;justify-content:center;align-items:center;gap:14px;border-top:1px solid #cad6d1}footer button,dialog button:last-child{background:#146965;color:white}dialog{border:0;border-radius:12px;max-width:min(94vw,540px);max-height:85vh}dialog pre{font:inherit;white-space:pre-wrap}#status{color:#155854}button:disabled{opacity:.55}
-#rail .brandmark{width:152px;height:auto;display:block;background:white;padding:7px 10px;border-radius:8px}#rail button[aria-current="page"]{border-left:4px solid #21adad}@media(max-width:760px){#rail .brandmark{width:98px;padding:3px 6px}}</style>
+#rail .brandmark{width:152px;height:auto;display:block;background:white;padding:7px 10px;border-radius:8px}#rail button[aria-current="page"]{border-left:4px solid #21adad}@media(max-width:760px){#rail .brandmark{width:98px;padding:3px 6px}}#inbox input,#inbox select{max-width:100%;box-sizing:border-box}
+#inbox label{display:grid;gap:4px;margin:6px 0}
+#inbox article{border-top:1px solid #c8dcd8;padding:16px 0}
+#inbox fieldset{margin:14px 0;border:1px solid #b8cfca;border-radius:10px;min-width:0}
+#inbox legend{font-weight:bold;overflow-wrap:anywhere;max-width:100%}
+#inbox .receipt-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));gap:10px}
+#inbox .receipt-fields input{width:100%}
+#inbox .whole{background:#086960;color:white;font-weight:bold}
+#inbox .pending{color:#934305}
+</style>
 <style>
 [hidden]{display:none!important}body{--ink:#163935;--teal:#086c64;--line:#dce6e3;background:#f4f7f6;color:var(--ink);margin:0}#work{margin-left:248px;max-width:1450px;padding:32px clamp(18px,4vw,70px) 90px}
 #rail{position:fixed;inset:0 auto 0 0;width:248px;background:#113d39;color:white;padding:28px 16px;display:flex;flex-direction:column;z-index:3}
@@ -58,9 +67,34 @@
 <p id="cardMessage" role="status"></p><div class="actions"><button>Сохранить</button><button type="button" id="closeCard">Закрыть</button></div></form></dialog>
 <dialog id="repairDialog"><form id="repairForm"><h2>Ремонт оборудования</h2><label>Дата поломки<input required type="date" name="broken"></label><label>Что сломалось<input required maxlength="500" name="problem"></label><label>Причина<input maxlength="500" name="cause"></label><label>Плановая дата ремонта<input type="date" name="planned"></label><label>Дата устранения<input type="date" name="fixed"></label><label>Стоимость ремонта, ₽<input inputmode="decimal" name="amount"></label><p id="repairMessage" role="status"></p><div class="actions"><button>Сохранить ремонт</button><button type="button" id="cancelRepair">Закрыть</button></div></form></dialog>
 <footer><span id="progress"></span><button id="review" disabled>Сверить и провести</button></footer>
-<details id="inbox" hidden style="max-width:740px;margin:0 auto 100px;padding:14px;background:white"><summary>Поступившие счета и накладные</summary><div id="documents"></div></details>
+<details id="inbox" hidden style="max-width:740px;margin:0 auto 100px;padding:14px;background:white"><summary>Поступившие счета и накладные</summary><form id="fileReceipt">
+<label>Счёт, чек или накладная · до 12 МБ
+<input type="file" id="receiptFile" required accept=".pdf,.xlsx,.jpg,.jpeg,.png"></label>
+<button>Загрузить документ</button>
+<p role="status" id="fileProgress"></p></form><div id="documents"></div></details>
 <section id="signin" hidden style="max-width:720px;margin:-65px auto 100px;padding:16px;background:white"><h2>Вход на этом устройстве</h2><p>Откройте бота MAX, отправьте «Меню» и нажмите новую кнопку «Кабинет менеджера» на компьютере. Если MAX открыт на телефоне, скопируйте адрес новой кнопки и вставьте сюда.</p><p><a href="https://max.ru/id231105496738_2_bot" target="_blank" rel="noopener">Открыть бота в MAX</a></p><form id="linkform"><label>Одноразовая ссылка из MAX <input id="invite" type="password" required autocomplete="off"></label> <button>Войти</button></form></section>
 <dialog id="dialog"><h2>Сверка остатков</h2><pre id="details"></pre><button id="cancel">Вернуться</button> <button id="post">Провести</button></dialog>
+<section id="dayPane" hidden></section><section id="visitsPane" hidden></section>
+<style>
+#rail{overflow-y:auto}
+#dayPane,#visitsPane{max-width:1180px;min-width:0}
+.workbox{background:white;border:1px solid #d6e4df;border-radius:14px;padding:18px;margin:12px 0;overflow-wrap:anywhere}
+.workbox h2{margin:0 0 12px;font-size:21px}
+.workbox label{display:block;margin:10px 0}
+.workbox input:not([type=checkbox]),.workbox select{display:block;width:100%;margin-top:5px}
+.workbox button{margin:5px 6px 5px 0}
+#work .workbox button.primary{background:#09695e;color:white}
+.workbox input[type=checkbox]{vertical-align:middle;margin-right:8px}
+.workbox small{color:#48635e}
+.workbox summary{cursor:pointer;font-weight:bold}
+.workscroll{overflow:auto;max-height:65vh}
+.workscroll table{border-collapse:separate;border-spacing:0;white-space:nowrap;width:100%}
+.workscroll td,.workscroll th{padding:9px;border-bottom:1px solid #dae6e3;text-align:left;background:white}
+.workscroll th{position:sticky;top:0;background:#e1f1ed;z-index:2}
+.workscroll tr>*:first-child{position:sticky;left:0;max-width:210px;white-space:normal;min-width:112px;z-index:1}
+.workscroll tr>th:first-child{z-index:3}
+</style>
+<script src="/tmc/?resource=workday"></script>
 <script src="/tmc/?resource=qr-generator"></script>
 <script>
 document.getElementById('inbox').insertAdjacentHTML('beforebegin','<details id="purchase" hidden style="max-width:740px;margin:16px auto;padding:16px;background:white"><summary>Закупка по поставщикам</summary><p><label>Месяц заявки <input type="month" id="period"></label></p><details><summary>Назначить поставщика позиции</summary><select id="goods"></select><label>Поставщик <input id="vendor" maxlength="120" list="vendors"></label><datalist id="vendors"></datalist> <button id="setvendor">Сохранить</button></details><p id="buymsg" role="status"></p><div id="buyrows"></div><button id="approvebuy" hidden>Утвердить сводную заявку</button><div id="orders"></div></details>');
@@ -147,7 +181,7 @@ async function showCosts(action='cost-view',extra={}){try{
 el('costform').onsubmit=async e=>{e.preventDefault();const p={site:el('costsite').value,day:el('costday').value,kind:el('costkind').value,amount:el('costamount').value,item:el('costitem').value,quantity:el('costqty').value,basis:el('costbasis').value};const sig=JSON.stringify(p);if(sig!==expenseSignature){expenseKey=crypto.randomUUID();expenseSignature=sig}await showCosts('cost-add',{...p,request:expenseKey})};
 el('costperiod').onchange=()=>showCosts();el('costbox').ontoggle=()=>{if(el('costbox').open)showCosts()};
 document.getElementById('inbox').insertAdjacentHTML('beforebegin','<section id="schedule" hidden><label>Объект<select id="scheduleSite"></select></label><label>График действует с месяца <input type="month" id="scheduleMonth"></label><p>Сохраните график один раз для объекта. Даты повторяются ежемесячно. Бот напоминает за день и в день срока с 09:00 по Москве. Пустая дата отключает напоминание.</p><form id="scheduleForm"></form><p id="scheduleStatus" role="status"></p></section>');
-const tasks={clean:'Клинер · Подать заявку',summary:'Менеджер · Согласовать сводную заявку',buy:'Менеджер · Провести закупку',deliver:'Менеджер · Развезти закупку',count:'Менеджер · Провести инвентаризацию'};
+const tasks={clean:'Клинер · Подать заявку',summary:'Старший менеджер · Согласовать сводную заявку',buy:'Старший менеджер · Провести закупку',deliver:'Старший менеджер · Развезти закупку',count:'Старший менеджер · Провести инвентаризацию'};
 for(const [key,name] of Object.entries(tasks)){const row=document.createElement('p'),label=document.createElement('label'),input=document.createElement('input');label.textContent=name+' ';input.type='date';input.name=key;label.append(input);row.append(label);el('scheduleForm').append(row)}
 const scheduleSave=document.createElement('button');scheduleSave.textContent='Сохранить сроки';el('scheduleForm').append(scheduleSave);
 el('scheduleMonth').value=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Moscow'}).slice(0,7);
@@ -164,12 +198,36 @@ for(const [site,month,author,item,qty,unit] of v.incoming){const group=JSON.stri
 if('balance' in v){card('Остатки по ведомости',rub(v.balance),'costbox');card('План материалов · '+v.period,rub(v.plan),'costbox');card('Факт материалов · '+v.period,rub(v.actual),'costbox')}
 if(!v.due.length)due.textContent='Предстоящие даты ещё не заданы.';for(const [name,step,day] of v.due){const p=document.createElement('p');p.textContent=day.split('-').reverse().join('.')+' · '+name+' · '+tasks[step];due.append(p)}const b=document.createElement('button');b.textContent='Открыть календарь сроков';b.onclick=()=>showPane('schedule');due.append(b)
 }catch(e){due.textContent=e.message}}
-document.getElementById('inbox').insertAdjacentHTML('beforebegin','<section id="staffpanel" hidden><label>Роль<select id="staffrole"><option>Клинер</option><option>Менеджер</option></select></label><details open><summary>Объекты сотрудника</summary><div id="staffsites"></div></details><button id="staffissue">Выпустить код на 3 дня</button><p id="staffresult" role="status"></p><h2>Приглашения</h2><button id="staffrefresh">Обновить</button><div id="staffpending"></div><h2>Действующие назначения</h2><div id="staffassigned"></div></section>');
-function staffChoices(){el('staffissue').textContent=el('staffrole').value==='Клинер'?'Выпустить код на 3 дня':'Выпустить код на 24 часа';const group=el('staffsites');group.replaceChildren();for(const o of el('site').options){if(!o.value)continue;const l=document.createElement('label'),x=document.createElement('input');x.type=el('staffrole').value==='Менеджер'?'checkbox':'radio';x.name='staffselection';x.value=o.value;l.append(x,' '+o.text);l.style.display='block';group.append(l)}}
+document.getElementById('inbox').insertAdjacentHTML('beforebegin','<section id="staffpanel" hidden><label>Роль<select id="staffrole"><option>Клинер</option><option value="Менеджер">Старший менеджер</option><option>Менеджер объектов</option></select></label><details open><summary>Объекты сотрудника</summary><div id="staffsites"></div></details><button id="staffissue">Выпустить код на 3 дня</button><p id="staffresult" role="status"></p><h2>Приглашения</h2><button id="staffrefresh">Обновить</button><div id="staffpending"></div><h2>Действующие назначения</h2><div id="staffassigned"></div></section>');
+function objectSelection(parent){
+ const bar=document.createElement('div'),count=document.createElement('span');
+ const boxes=()=>Array.from(parent.querySelectorAll('input[type=checkbox]:enabled'));
+ function update(){
+  const all=boxes(),n=all.filter(x=>x.checked).length;
+  count.textContent='Выбрано: '+n+' из '+all.length;
+  bar.children[0].disabled=n===all.length;
+  bar.children[1].disabled=n===0;
+ }
+ for(const value of [true,false]){
+  const button=document.createElement('button');
+  button.type='button';
+  button.textContent=value?'Выбрать все объекты':'Снять выбор';
+  button.onclick=()=>{for(const box of boxes())box.checked=value;update()};
+  bar.append(button);
+ }
+ count.setAttribute('aria-live','polite');
+ bar.append(count);bar.style.cssText='display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0';
+ const first=parent.querySelector('input[type=checkbox]');
+ if(!first)return;
+ first.parentElement.before(bar);
+ for(const box of boxes())box.addEventListener('change',update);
+ update();
+}
+function staffChoices(){el('staffissue').textContent=el('staffrole').value==='Клинер'?'Выпустить код на 3 дня':'Выпустить код на 24 часа';const group=el('staffsites');group.replaceChildren();for(const o of el('site').options){if(!o.value||(el('staffrole').selectedIndex===2&&!visitIds.has(Number(o.value))))continue;const l=document.createElement('label'),x=document.createElement('input');x.type=el('staffrole').value!=='Клинер'?'checkbox':'radio';x.name='staffselection';x.value=o.value;l.append(x,' '+o.text);l.style.display='block';group.append(l)}objectSelection(group)}
 async function staffLoad(action='staff-list',extra={}){try{const v=await api(action,extra);if(v.code)el('staffresult').textContent='Отправьте сотруднику в личном сообщении: '+v.code;if(v.message)el('staffresult').textContent=v.message;
-el('staffpending').replaceChildren();for(const [i,n,r,sites,uid] of v.pending){const p=document.createElement('p');p.textContent=r+' · '+sites.join(', ')+' · '+(uid?n+' · MAX '+uid:'ожидает ввода кода');el('staffpending').append(p)}
-el('staffassigned').replaceChildren();for(const row of v.assigned){const p=document.createElement('p');p.textContent=row.join(' · ');el('staffassigned').append(p)}}catch(e){el('staffresult').textContent=e.message}}
-el('staffrole').onchange=staffChoices;el('staffrefresh').onclick=()=>staffLoad();el('staffissue').onclick=async()=>{el('staffissue').disabled=true;try{if(el('staffrole').value==='Клинер'&&!confirm('Выпустить код старшему клинеру? Предыдущий код объекта перестанет действовать. Когда новый клинер войдёт, он заменит прежнего.'))return;await staffLoad('staff-create',{role:el('staffrole').value,sites:Array.from(el('staffsites').querySelectorAll('input:checked'),x=>Number(x.value))})}finally{el('staffissue').disabled=false}};
+el('staffpending').replaceChildren();for(const [i,n,r,sites,uid] of v.pending){const p=document.createElement('p');p.textContent=workRoleName(r)+' · '+sites.join(', ')+' · '+(uid?n+' · MAX '+uid:'ожидает ввода кода');el('staffpending').append(p)}
+el('staffassigned').replaceChildren();for(const row of v.assigned){const p=document.createElement('p');p.textContent=[row[0],workRoleName(row[1]),row[2]].join(' · ');el('staffassigned').append(p)}}catch(e){el('staffresult').textContent=e.message}}
+el('staffrole').onchange=()=>{el('staffresult').textContent='';staffChoices()};el('staffrefresh').onclick=()=>staffLoad();el('staffissue').onclick=async()=>{el('staffissue').disabled=true;try{if(el('staffrole').value==='Клинер'&&!confirm('Выпустить код старшему клинеру? Предыдущий код объекта перестанет действовать. Когда новый клинер войдёт, он заменит прежнего.'))return;await staffLoad('staff-create',{role:el('staffrole').value,sites:Array.from(el('staffsites').querySelectorAll('input:checked'),x=>Number(x.value))})}finally{el('staffissue').disabled=false}};
 let purchaseData;
 const today=new Date();el('period').value=new Date(Date.UTC(today.getFullYear(),today.getMonth()+1,1)).toISOString().slice(0,7);
 function drawPurchases(v){
@@ -191,29 +249,236 @@ const codeForm=document.createElement('form');codeForm.innerHTML='<p>На тел
 codeForm.onsubmit=e=>{e.preventDefault();const field=codeForm.querySelector('input');loadSites(field.value.replace(/\s/g,'').toUpperCase(),true);field.value=''};
 codeForm.insertAdjacentHTML('beforebegin','<p><label><input id="rememberDevice" type="checkbox"> Это мой компьютер — запомнить вход на 30 дней</label></p>');
 let rows=[],session,site='',locked=false,failed=false;
-async function openReceipt(id,p){
- try{
- const rows=await api('receipt',{invoice:id});p.replaceChildren();const h=document.createElement('strong');h.textContent='Черновик приёмки № '+id;p.append(h);
- const notes=await api('receipt-notes',{invoice:id}),voices=document.createElement('select');voices.add(new Option('Выберите голосовой черновик',''));
- const terms=document.createElement('form'),supplier=document.createElement('input'),day=document.createElement('input'),submit=document.createElement('button'),status=document.createElement('span');
- for(const [title,field] of [['Поставщик',supplier],['Дата документа',day]]){const label=document.createElement('label');label.style.display='block';label.append(title+' ',field);terms.append(label);field.required=true}
- supplier.maxLength=120;supplier.value=notes.terms?.[0]||'';day.type='date';day.value=notes.terms?.[1]||'';submit.textContent='Сохранить реквизиты';status.setAttribute('role','status');terms.append(submit,' ',status);p.append(terms);
- terms.onsubmit=async e=>{e.preventDefault();terms.inert=true;try{await api('receipt-terms',{invoice:id,supplier:supplier.value.trim(),day:day.value});status.textContent='Реквизиты сохранены.'}catch(err){status.textContent=err.message}finally{terms.inert=false}}; for(const [text] of notes.voice)voices.add(new Option(text,text));if(notes.voice.length)p.append(voices);
- if(notes.text){const more=document.createElement('details'),title=document.createElement('summary'),pre=document.createElement('pre');title.textContent=notes.text[1];pre.style.whiteSpace='pre-wrap';pre.textContent=notes.text[0];more.append(title,pre);p.append(more)}
- if(!rows.length){p.append(' · строки ожидают разбора');return}
- for(const [line,name,q,k,wh,car,holder] of rows){
- const box=document.createElement('div');box.style.cssText='padding:12px 0;border-bottom:1px solid #ddd';box.textContent=line+'. '+name+' · '+q+' шт. · '+(k/100).toLocaleString('ru-RU')+' ₽';p.append(box);
- if(wh!==null){box.append(' · Склад: '+wh+' · Машина: '+car+(holder?' ('+holder+')':''))}
- const remaining=q-(wh||0)-(car||0);if(remaining<=0)continue;box.append(' · Осталось принять: '+remaining);let receiptKey='',receiptSignature=''; const field=(title,type)=>{const label=document.createElement('label'),x=document.createElement('input');label.textContent=' '+title+' ';x.type=type;if(type==='number'){x.min=0;x.max=remaining;x.step="any";x.style.width='65px'}label.append(x);box.append(label);return x};
- const position=document.createElement('select');position.setAttribute('aria-label','Позиция складского справочника');position.add(new Option('Выберите позицию складского справочника',''));for(const [key,title] of notes.catalog){position.add(new Option(title,key));if(title.trim().toLowerCase()===name.trim().toLowerCase())position.value=key}box.append(position);
- const w=field('На склад · '+(notes.central||'не назначен'),'number'),c=field('В машину','number'),who=field('Менеджер','text'),b=document.createElement('button');b.textContent='Сохранить строку';box.append(b);
- if(notes.voice.length){const fill=document.createElement('button');fill.textContent='Подставить из голоса';box.append(fill);fill.onclick=()=>{const t=voices.value.toLowerCase(),nums={один:1,одна:1,два:2,две:2,три:3,четыре:4,пять:5,шесть:6,семь:7,восемь:8,девять:9,десять:10},parts=t.split(/[ ,.;]+/),n=parts.map(x=>/^\d+$/.test(x)?Number(x):nums[x]).filter(x=>x!=null);
- if(n.length!==1||n[0]>remaining||!t.includes('машин')){alert('Уточните количество вручную.');return}c.value=n[0];w.value=/остал|остаток/.test(t)&&t.includes('склад')?remaining-n[0]:'';who.focus()}}
- b.onclick=async()=>{if(w.value===''&&c.value==='')return;b.disabled=true;try{const signature=JSON.stringify([position.value,w.value,c.value,who.value]);if(signature!==receiptSignature){receiptSignature=signature;receiptKey=crypto.randomUUID()}await api('receipt-save',{invoice:id,request:receiptKey,items:{[line]:Number(position.value)},changes:[[line,Number(w.value),Number(c.value),who.value]]});await openReceipt(id,p)}catch(e){b.disabled=false;alert(e.message)}}
- }
- }catch(e){p.textContent=e.message}
+function receiptNode(parent,tag,text=''){
+ const node=document.createElement(tag);
+ node.textContent=text;
+ parent.append(node);
+ return node;
 }
-el('inbox').ontoggle=async()=>{if(!el('inbox').open)return;try{const docs=await api('invoices');el('documents').replaceChildren();for(const [id,name,note,date] of docs){const p=document.createElement('p');p.textContent='№ '+id+' · '+name+' · '+date+' МСК · Ожидает разбора'+(note?' · '+note:'');const b=document.createElement('button');b.textContent='Приёмка';b.onclick=()=>openReceipt(id,p);p.append(' ',b);el('documents').append(p)}if(!docs.length)el('documents').textContent='Документов пока нет. Отправьте файл боту в личном сообщении.'}catch(e){el('documents').textContent=e.message}};
+function receiptField(parent,title,type='text',value=''){
+ const label=receiptNode(parent,'label',title);
+ const input=receiptNode(label,type==='select'?'select':'input');
+ if(type!=='select'){input.type=type;input.value=value}
+ if(type==='number'){input.min=0;input.step='0.001'}
+ return input;
+}
+function receiptButton(parent,title,click){
+ const button=receiptNode(parent,'button',title);
+ button.type='button';
+ button.onclick=click;
+ return button;
+}
+el('fileReceipt').onsubmit=async event=>{
+ event.preventDefault();
+ const form=event.currentTarget,file=el('receiptFile').files[0],status=el('fileProgress');
+ if(!file?.size||file.size>12*1024*1024){status.textContent='Выберите непустой файл до 12 МБ.';return}
+ const upload=crypto.randomUUID(),size=524288;
+ form.inert=true;
+ try{
+  for(let offset=0;offset<file.size;offset+=size){
+   const last=offset+size>=file.size;
+   status.textContent=last?'Распознаём документ…':'Загрузка '+Math.round(offset/file.size*100)+'%';
+   const bytes=new Uint8Array(await file.slice(offset,offset+size).arrayBuffer());
+   let data='';
+   for(let i=0;i<bytes.length;i+=8192)data+=String.fromCharCode(...bytes.subarray(i,i+8192));
+   const result=await api('invoice-upload',{upload,filename:file.name,part:offset/size,last,data:btoa(data)});
+   if(last){
+    status.textContent='№ '+result.id+' · '+result.status;
+    form.reset();
+    await loadDocuments(result.id);
+   }
+  }
+ }catch(err){status.textContent=err.message}finally{form.inert=false}
+};
+async function loadDocuments(openId){
+ const list=el('documents');
+ try{
+  const docs=await api('invoices');
+  list.replaceChildren();
+  if(!docs.length)list.textContent='Загрузите документ здесь или отправьте его боту в MAX.';
+  for(const [id,name,note,date,state] of docs){
+   const section=receiptNode(list,'article');
+   section.style.display='block';
+   receiptNode(section,'strong','№ '+id+' · '+name);
+   const summary=receiptNode(section,'p',date+' МСК · '+state+(note?' · '+note:''));
+   const panel=receiptNode(section,'div');
+   const show=()=>openReceipt(id,panel,summary);
+   const button=receiptButton(section,'Приёмка',show);
+   section.insertBefore(button,panel);
+   if(id===openId)await show();
+  }
+ }catch(err){list.textContent=err.message}
+}
+el('inbox').ontoggle=()=>{if(el('inbox').open)loadDocuments()};
+const receiptNorm=value=>value.trim().toLowerCase().replaceAll('ё','е').replace(/\s+/g,' ');
+async function openReceipt(id,p,summary){
+ try{
+  const [lines,notes]=await Promise.all([api('receipt',{invoice:id}),api('receipt-notes',{invoice:id})]);
+  p.replaceChildren();
+  const terms=receiptNode(p,'form');
+  const fields=receiptNode(terms,'div');
+  fields.className='receipt-fields';
+  const supplier=receiptField(fields,'Поставщик','text',notes.terms?.[0]||'');
+  const vendorList=receiptNode(fields,'datalist');
+  vendorList.id='receipt-vendor-'+id;
+  supplier.setAttribute('list',vendorList.id);
+  for(const name of notes.vendors||[])vendorList.append(new Option(name,name));
+  const day=receiptField(fields,'Дата документа','date',notes.terms?.[1]||'');
+  supplier.required=day.required=true;
+  supplier.maxLength=120;
+  const getTerms=()=>({supplier:supplier.value.trim(),day:day.value});
+  receiptNode(terms,'button','Сохранить реквизиты');
+  const status=receiptNode(terms,'span');
+  terms.onsubmit=async e=>{
+   e.preventDefault();
+   try{await api('receipt-terms',{invoice:id,...getTerms()});status.textContent=' Реквизиты сохранены.'}
+   catch(err){status.textContent=err.message}
+  };
+  if(notes.text){
+   const details=receiptNode(p,'details');
+   receiptNode(details,'summary',notes.text[1]);
+   receiptNode(details,'pre',notes.text[0]).style.whiteSpace='pre-wrap';
+  }
+  if(!lines.length){receiptNode(p,'p','Нет подтверждённых строк. Проверьте текст или загрузите более чёткий документ.');return}
+  const voice=receiptNode(p,'select');
+  voice.hidden=!notes.voice.length;
+  voice.add(new Option('Выберите голосовой черновик',''));
+  for(const [text] of notes.voice)voice.add(new Option(text,text));
+  const pending=[],catalog=new Map(notes.catalog.map(row=>[row[0],row]));
+  const byName=new Map(notes.catalog.map(row=>[row[1],row]));
+  let suggesting=true;
+  const list=receiptNode(p,'datalist');
+  list.id='catalog-'+id;
+  for(const [,title] of notes.catalog)list.append(new Option(title,title));
+  const header=receiptNode(p,'p');
+  const area=receiptNode(p,'div');
+  const batch=receiptButton(p,'Подтвердить и оприходовать весь документ',()=>save(pending,true));
+  batch.className='whole';
+  function refresh(){
+   const count=pending.filter(r=>!r.choice()).length;
+   header.textContent='К приёмке: '+pending.length+' · Уточнить: '+count+' · По умолчанию: '+(notes.central||'склад не назначен');
+   header.className=count?'pending':'';
+  }
+  let signature='',request='';
+  async function save(entries,whole){
+   if((whole||supplier.value||day.value)&&!terms.reportValidity())return;
+   const body={invoice:id,whole,items:{},changes:[]};
+   if(supplier.value)body.terms=getTerms();
+   for(const entry of entries){
+    const item=entry.choice();
+    if(!item){entry.focus();alert('Строка '+entry.line+'. Проверьте позицию, группу и единицу.');return}
+    const [w,c,who]=entry.amounts();
+    if(w<0||c<0||w+c<=0||w+c>entry.left+0.00001||(whole&&Math.abs(w+c-entry.left)>0.00001)||(c&&!who)){
+     entry.focus();alert('Строка '+entry.line+'. Проверьте распределение. Для частичной приёмки сохраните строку отдельно.');return
+    }
+    body.items[entry.line]=item;
+    body.changes.push([entry.line,w,c,who]);
+   }
+   if(whole&&!confirm('Оприходовать все оставшиеся строки документа № '+id+'? Количество строк: '+entries.length+'.'))return;
+   const next=JSON.stringify(body);
+   if(next!==signature){signature=next;request=crypto.randomUUID()}
+   p.inert=true;
+   try{
+    await api('receipt-save',{...body,request});
+    if(whole)await openReceipt(id,p,summary);
+    else{
+     const entry=entries[0];
+     const [,w,c]=body.changes[0];
+     entry.reduce(w+c);
+     if(!entry.left)pending.splice(pending.indexOf(entry),1);
+     refresh();
+     if(!pending.length)await openReceipt(id,p,summary);
+    }
+   }catch(err){alert(err.message)}finally{p.inert=false}
+  }
+  for(const [line,label,qty,k,wh,car,holder] of lines){
+   const box=receiptNode(area,'fieldset');
+   receiptNode(box,'legend',line+'. '+label+' · '+qty+' · '+(k/100).toLocaleString('ru-RU')+' ₽');
+   if(wh||car)receiptNode(box,'small','Принято на склад: '+wh+' · В машину: '+car+(holder?' ('+holder+')':''));
+   const left=Number((qty-wh-car).toFixed(3));
+   if(left<=0)continue;
+   const [name,unit,guess]=notes.hints[line];
+   const input=receiptField(box,'Позиция складского справочника');
+   input.setAttribute('list',list.id);
+   const info=receiptNode(box,'small');
+   const create=receiptNode(box,'input');
+   create.type='checkbox';
+   const createLabel=receiptNode(box,'label','Создать карточку «'+name+'»');
+   createLabel.style.display='block';
+   createLabel.prepend(create);
+   const extra=receiptNode(box,'div');
+   extra.className='receipt-fields';
+   const group=receiptField(extra,'Группа','select');
+   for(const title of groups)group.add(new Option(title,title));
+   group.value=guess;
+   const short=receiptField(extra,'Для клинера','text',name);
+   const measure=receiptField(extra,'Единица','text',unit);
+   const amounts=receiptNode(box,'div');
+   amounts.className='receipt-fields';
+   const w=receiptField(amounts,'На склад · '+(notes.central||'не назначен'),'number',left);
+   const c=receiptField(amounts,'В машину','number',0);
+   const who=receiptField(amounts,'Менеджер');
+   who.hidden=true;
+   who.parentElement.hidden=true;
+   c.oninput=()=>{
+    w.value=Math.max(0,entry.left-Number(c.value)).toFixed(3)*1;
+    who.hidden=who.parentElement.hidden=!Number(c.value);
+   };
+   let manual=false;
+   const match=()=>byName.get(input.value);
+   function display(){
+    input.disabled=create.checked;
+    extra.hidden=!create.checked;
+    const row=match();
+    info.textContent=create.checked?'Новая позиция':row?row[2]+' · '+row[3]:'Выберите товар или создайте карточку';
+    info.className=!row&&!create.checked?'pending':'';
+    if(!suggesting)refresh();
+   }
+   function suggest(){
+    if(manual)return;
+    const alias=notes.aliases.find(([s,l])=>s===receiptNorm(supplier.value)&&l===receiptNorm(label));
+    const exact=notes.catalog.filter(r=>receiptNorm(r[1])===receiptNorm(name)&&(!unit||receiptNorm(r[3]).replace(/\.$/,'')===receiptNorm(unit).replace(/\.$/,'')));
+    const row=catalog.get(alias?.[2])||(exact.length===1?exact[0]:null);
+    input.value=row?.[1]||'';
+    create.checked=false;
+    display();
+   }
+   for(const field of [input,create,group,short,measure])field.oninput=()=>{manual=true;display()};
+   const entry={line,left,suggest,focus:()=>box.scrollIntoView({block:'center'}),
+    amounts:()=>[Number(w.value),Number(c.value),who.value.trim()],
+    choice:()=>{
+     if(!create.checked)return match()?.[0];
+     if(group.value===groups[4]||!short.value.trim()||!measure.value.trim())return null;
+     return {group:group.value,short:short.value,unit:measure.value};
+    },
+    reduce:q=>{
+     entry.left=Number((entry.left-q).toFixed(3));
+     if(!entry.left){box.replaceChildren();receiptNode(box,'legend',line+'. '+label+' · Принято')}
+     else{c.value=0;c.oninput();receiptNode(box,'p','Осталось принять: '+entry.left)}
+    }};
+   pending.push(entry);
+   suggest();
+   if(notes.voice.length)receiptButton(box,'Подставить из голоса',()=>{
+    const nums={один:1,одна:1,два:2,две:2,три:3,четыре:4,пять:5,шесть:6,семь:7,восемь:8,девять:9,десять:10};
+    const text=voice.value.toLowerCase();
+    const values=text.split(/[ ,.;]+/).map(x=>/^\d+$/.test(x)?Number(x):nums[x]).filter(x=>x!=null);
+    if(values.length!==1||values[0]>entry.left||!text.includes('машин'))return alert('Уточните количество вручную.');
+    c.value=values[0];c.oninput();who.focus();
+   });
+   receiptButton(box,'Сохранить строку',()=>save([entry],false));
+  }
+  suggesting=false;
+  supplier.onchange=()=>{
+   suggesting=true;
+   pending.forEach(entry=>entry.suggest());
+   suggesting=false;
+   refresh();
+  };
+  refresh();
+  if(!pending.length){batch.hidden=true;header.textContent='Документ полностью принят.';summary.textContent='Принято'}
+ }catch(err){p.textContent=err.message}
+}
+
 async function api(action,extra={}){
  const res=await fetch('/tmc/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,site,session,...extra})});
  if(!res.ok){const msg=await res.json().catch(()=>null);throw Object.assign(new Error(typeof msg==='string'?msg:'Не удалось загрузить кабинет. Обновите страницу.'),{status:res.status})}return await res.json();
@@ -264,6 +529,10 @@ async function showAssetHistory(){const version=++historyVersion,asset=fields.as
  try{const h=await api('equipment-history',{asset,site:cardSite||site});if(version!==historyVersion)return;
  el('arrivalLabel').textContent='На объекте «'+h.origin+'» с';places.replaceChildren();for(const [n,start,end] of h.periods){const p=document.createElement('p');p.textContent=n+' · '+(start||'начало не указано')+' — '+(end||'по настоящее время');places.append(p)}
  if(!h.repairs.length)repairs.textContent='Ремонтов пока нет.';
+ for(const [request,stamp,person] of h.visits||[]){
+  const repair=h.repairs.find(r=>r[0]===request);
+  receiptNode(repairs,'p','Посещение · '+stamp+' · '+person+' · '+(repair?.[2]||'Ремонт'));
+ }
  for(const r of h.repairs){const line=document.createElement('p'),b=document.createElement('button');line.textContent=[r[1],r[7],r[2],r[3]?'Причина: '+r[3]:'',r[4]?'План: '+r[4]:'',r[5]?'Устранено: '+r[5]:'Ремонт открыт',r[6]!=null?rub(r[6]):''].filter(Boolean).join(' · ')+' ';b.type='button';b.textContent='Изменить';b.onclick=()=>repairEditor(r);line.append(b);repairs.append(line)}}
  catch(err){if(version===historyVersion)places.textContent=err.message}}
 el('pastSave').onclick=async()=>{const btn=el('pastSave');btn.disabled=true;try{await api('equipment-past-save',{site:cardSite||site,asset:fields.asset.value,previousSite:el('pastSite').value,first:el('pastFirst').value,last:el('pastLast').value});await showAssetHistory()}catch(e){el('pastMsg').textContent=e.message}finally{btn.disabled=false}};
@@ -326,14 +595,24 @@ async function loadSites(token,byCode=false){
  try{
   let sites;
   if(byCode){sites=await api('login-code',{token,remember:el('rememberDevice').checked})}
-  else if(token){try{sites=await api('sites')}catch(err){if(err.status!==403)throw err;sites=await api('login',{token,remember:el('rememberDevice').checked})}}
+  else if(token){try{sites=await api('login',{token,remember:el('rememberDevice').checked})}catch(err){if(err.status!==403)throw err;sites=await api('sites')}}
   else sites=await api('sites');
   el('site').length=1;for(const [id,n] of sites)el('site').add(new Option(n,id));
   const owner=await api('owner-capability');
+  const role=await api('work-role');
+  const limited=role==='Менеджер объектов';
+  el('staffrole').options[2].disabled=!owner;
+  if(owner)visitIds=new Set(await api('visit-ids'));
   el('signin').hidden=true;el('loginNote').hidden=true;el('rail').hidden=false;el('work').hidden=false;makeCode.hidden=false;
-  el('roleName').textContent=owner?'Кабинет руководителя':'Кабинет менеджера';
+  el('roleName').textContent=owner?'Кабинет руководителя':'Старший менеджер';
   el('nav-costbox').hidden=!owner;el('nav-staffpanel').hidden=false;el('staffrole').options[1].disabled=!owner;if(!owner)el('staffrole').value='Клинер';el('status').textContent='Доступно объектов: '+sites.length;el('site').disabled=false;
-  if(requestedAsset){
+  if(limited){
+   el('roleName').textContent=role;
+   for(const id of Object.keys(sections))el('nav-'+id).hidden=!['dayPane','visitsPane'].includes(id);
+  }
+  if(limited||workPage){
+   showPane(workPage==='visits'?'visitsPane':'dayPane');
+  }else if(requestedAsset){
    showPane('equipmentPane');
    try{
     const obj=await api('locate-asset',{asset:requestedAsset});el('eqSite').value=obj;
@@ -356,7 +635,9 @@ el('eqSite').onchange=equipmentLoad;
 el('purchase').querySelector('details').insertAdjacentHTML('beforebegin','<details><summary>Добавить позицию в закупку</summary><form id="extraForm"><label>Объект<select required id="extraSite"></select></label><label>Учётное название<input required name="name" list="extraNames"></label><datalist id="extraNames"></datalist><label>Группа новой позиции<select name="group"></select></label><label>Единица новой позиции<input name="unit" placeholder="Например, шт."></label><label>Поставщик<input name="supplier" list="vendors"></label><label>Дополнительно к заявке, количество<input required name="qty" inputmode="decimal"></label><button>Сохранить в закупку</button><p role="status" id="extraMsg"></p></form></details>');
 el('extraForm').elements.group.replaceChildren(...groups.map(x=>new Option(x,x)));
 el('extraForm').onsubmit=async e=>{e.preventDefault();const f=e.target;f.inert=true;try{const v=await api('purchase-extra',{period:el('period').value,target:el('extraSite').value,...Object.fromEntries(new FormData(f))});drawPurchases(v);f.reset();el('extraMsg').textContent='Позиция добавлена в сводную закупку.'}catch(err){el('extraMsg').textContent=err.message}finally{f.inert=false}};
-const sections={homepane:'Главная',stockoverview:'Склад / ТМЦ',inventoryPane:'Инвентаризация',equipmentPane:'Оборудование',moves:'Перемещения',inbox:'Счета и приёмка',purchase:'Закупки',schedule:'Сроки и напоминания',pricebox:'Анализ цен',costbox:'Затраты по объектам',staffpanel:'Сотрудники и коды'};
+let visitIds=new Set();
+const workPage=new URLSearchParams(location.search).get('work');
+const sections={homepane:'Главная',dayPane:'Мой рабочий день',visitsPane:'Посещения объектов',stockoverview:'Склад / ТМЦ',inventoryPane:'Инвентаризация',equipmentPane:'Оборудование',moves:'Перемещения',inbox:'Счета и приёмка',purchase:'Закупки',schedule:'Сроки и напоминания',pricebox:'Анализ цен',costbox:'Затраты по объектам',staffpanel:'Сотрудники и коды'};
 document.body.insertAdjacentHTML('afterbegin','<aside id="rail" hidden><div><img class="brandmark" alt="ЧистоДел" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4gPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxOTYiIGhlaWdodD0iODAiIHZpZXdCb3g9IjAgMCAxOTYgODAiIGZpbGw9Im5vbmUiPiA8cGF0aCBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGNsaXAtcnVsZT0iZXZlbm9kZCIgZD0iTTIwLjE2NjUgNzkuMjY5MkMyMC4xNjY1IDc5LjI2OTIgMjQuMzM1NCA3OS45Mzk1IDI2Ljc0MDkgNzguMDg0NUMyOS4xNDYzIDc2LjIyOTQgMjkuMzc1IDc0LjczMTkgMjkuMzc1IDc0LjczMTlMMjEuMjQyOSA3My43MDM2QzIxLjI0MjkgNzMuNzAzNiAyMC40ODc1IDc0Ljc1MzggMjAuODMxIDc1LjUxMzhDMjEuMTc0NSA3Ni4yNzM3IDIyLjc1NDcgNzcuMTkwMSAyMi4yMjggNzguMDE3MkMyMS43MDEzIDc4Ljg0NDQgMjAuMTY2NSA3OS4yNjkyIDIwLjE2NjUgNzkuMjY5MloiIGZpbGw9IiMxQjE5MTgiPjwvcGF0aD4gPHBhdGggZmlsbC1ydWxlPSJldmVub2RkIiBjbGlwLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0zMS41MjEgNzkuMjY5MkMzMS41MjEgNzkuMjY5MiAzNS42ODk5IDc5LjkzOTUgMzguMDk1MyA3OC4wODQ1QzQwLjUwMDggNzYuMjI5NCA0MC43Mjk1IDc0LjczMTkgNDAuNzI5NSA3NC43MzE5TDMyLjU5NzQgNzMuNzAzNkMzMi41OTc0IDczLjcwMzYgMzEuODQyIDc0Ljc1MzggMzIuMTg1NSA3NS41MTM4QzMyLjUyOSA3Ni4yNzM3IDM0LjEwOTIgNzcuMTkwMSAzMy41ODI0IDc4LjAxNzJDMzMuMDU1NyA3OC44NDQ0IDMxLjUyMSA3OS4yNjkyIDMxLjUyMSA3OS4yNjkyWiIgZmlsbD0iIzFCMTkxOCI+PC9wYXRoPiA8cGF0aCBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGNsaXAtcnVsZT0iZXZlbm9kZCIgZD0iTTQyLjYzNyA3OS4yNjkyQzQyLjYzNyA3OS4yNjkyIDQ2LjgwNTkgNzkuOTM5NSA0OS4yMTE0IDc4LjA4NDVDNTEuNjE2OCA3Ni4yMjk0IDUxLjg0NTUgNzQuNzMxOSA1MS44NDU1IDc0LjczMTlMNDMuNzEzNCA3My43MDM2QzQzLjcxMzQgNzMuNzAzNiA0Mi45NTggNzQuNzUzOCA0My4zMDE1IDc1LjUxMzhDNDMuNjQ1IDc2LjI3MzcgNDUuMjI1MiA3Ny4xOTAxIDQ0LjY5ODUgNzguMDE3MkM0NC4xNzE4IDc4Ljg0NDQgNDIuNjM3IDc5LjI2OTIgNDIuNjM3IDc5LjI2OTJaIiBmaWxsPSIjMUIxOTE4Ij48L3BhdGg+IDxwYXRoIGZpbGwtcnVsZT0iZXZlbm9kZCIgY2xpcC1ydWxlPSJldmVub2RkIiBkPSJNNTMuNjM1MyA3OS4yNjkyQzUzLjYzNTMgNzkuMjY5MiA1Ny44MDQyIDc5LjkzOTUgNjAuMjA5NiA3OC4wODQ1QzYyLjYxNTEgNzYuMjI5NCA2Mi44NDM4IDc0LjczMTkgNjIuODQzOCA3NC43MzE5TDU0LjcxMTcgNzMuNzAzNkM1NC43MTE3IDczLjcwMzYgNTMuOTU2MyA3NC43NTM4IDU0LjI5OTggNzUuNTEzOEM1NC42NDMzIDc2LjI3MzcgNTYuMjIzNSA3Ny4xOTAxIDU1LjY5NjcgNzguMDE3MkM1NS4xNyA3OC44NDQ0IDUzLjYzNTMgNzkuMjY5MiA1My42MzUzIDc5LjI2OTJaIiBmaWxsPSIjMUIxOTE4Ij48L3BhdGg+IDxwYXRoIGZpbGwtcnVsZT0iZXZlbm9kZCIgY2xpcC1ydWxlPSJldmVub2RkIiBkPSJNNjQuMzk0MyA3OS4yNjkyQzY0LjM5NDMgNzkuMjY5MiA2OC41NjMyIDc5LjkzOTUgNzAuOTY4NyA3OC4wODQ1QzczLjM3NDIgNzYuMjI5NCA3My42MDI4IDc0LjczMTkgNzMuNjAyOCA3NC43MzE5TDY1LjQ3MDggNzMuNzAzNkM2NS40NzA4IDczLjcwMzYgNjQuNzE1NCA3NC43NTM4IDY1LjA1ODkgNzUuNTEzOEM2NS40MDI0IDc2LjI3MzcgNjYuOTgyNSA3Ny4xOTAxIDY2LjQ1NTggNzguMDE3MkM2NS45MjkxIDc4Ljg0NDQgNjQuMzk0MyA3OS4yNjkyIDY0LjM5NDMgNzkuMjY5MloiIGZpbGw9IiMxQjE5MTgiPjwvcGF0aD4gPHBhdGggZmlsbC1ydWxlPSJldmVub2RkIiBjbGlwLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0xMjIuMzY3IDc5LjI2OTJDMTIyLjM2NyA3OS4yNjkyIDExOC41OTkgNzkuOTM5NSAxMTYuNDI1IDc4LjA4NDVDMTE0LjI1MSA3Ni4yMjk0IDExNC4wNDQgNzQuNzMxOSAxMTQuMDQ0IDc0LjczMTlMMTIxLjM5NSA3My43MDM2QzEyMS4zOTUgNzMuNzAzNiAxMjIuMDc3IDc0Ljc1MzggMTIxLjc2NyA3NS41MTM4QzEyMS40NTYgNzYuMjczNyAxMjAuMDI4IDc3LjE5MDEgMTIwLjUwNCA3OC4wMTcyQzEyMC45OCA3OC44NDQ0IDEyMi4zNjcgNzkuMjY5MiAxMjIuMzY3IDc5LjI2OTJaIiBmaWxsPSIjMUIxOTE4Ij48L3BhdGg+IDxwYXRoIGZpbGwtcnVsZT0iZXZlbm9kZCIgY2xpcC1ydWxlPSJldmVub2RkIiBkPSJNMTEyLjY3MSA3OS4yNjkyQzExMi42NzEgNzkuMjY5MiAxMDguNTAyIDc5LjkzOTUgMTA2LjA5NyA3OC4wODQ1QzEwMy42OTIgNzYuMjI5NCAxMDMuNDYzIDc0LjczMTkgMTAzLjQ2MyA3NC43MzE5TDExMS41OTUgNzMuNzAzNkMxMTEuNTk1IDczLjcwMzYgMTEyLjM1IDc0Ljc1MzggMTEyLjAwNyA3NS41MTM4QzExMS42NjMgNzYuMjczNyAxMTAuMDgzIDc3LjE5MDEgMTEwLjYxIDc4LjAxNzJDMTExLjEzNyA3OC44NDQ0IDExMi42NzEgNzkuMjY5MiAxMTIuNjcxIDc5LjI2OTJaIiBmaWxsPSIjMUIxOTE4Ij48L3BhdGg+IDxwYXRoIGZpbGwtcnVsZT0iZXZlbm9kZCIgY2xpcC1ydWxlPSJldmVub2RkIiBkPSJNMTAyLjMyOCA3OS4yNjkyQzEwMi4zMjggNzkuMjY5MiA5OC4xNTk1IDc5LjkzOTUgOTUuNzU0IDc4LjA4NDVDOTMuMzQ4NSA3Ni4yMjk0IDkzLjExOTkgNzQuNzMxOSA5My4xMTk5IDc0LjczMTlMMTAxLjI1MiA3My43MDM2QzEwMS4yNTIgNzMuNzAzNiAxMDIuMDA3IDc0Ljc1MzggMTAxLjY2NCA3NS41MTM4QzEwMS4zMiA3Ni4yNzM3IDk5Ljc0MDIgNzcuMTkwMSAxMDAuMjY3IDc4LjAxNzJDMTAwLjc5NCA3OC44NDQ0IDEwMi4zMjggNzkuMjY5MiAxMDIuMzI4IDc5LjI2OTJaIiBmaWxsPSIjMUIxOTE4Ij48L3BhdGg+IDxwYXRoIGZpbGwtcnVsZT0iZXZlbm9kZCIgY2xpcC1ydWxlPSJldmVub2RkIiBkPSJNOTIuMjIxNCA3OS4yNjkyQzkyLjIyMTQgNzkuMjY5MiA4OC4wNTI1IDc5LjkzOTUgODUuNjQ3IDc4LjA4NDVDODMuMjQxNiA3Ni4yMjk0IDgzLjAxMjkgNzQuNzMxOSA4My4wMTI5IDc0LjczMTlMOTEuMTQ1IDczLjcwMzZDOTEuMTQ1IDczLjcwMzYgOTEuOTAwNCA3NC43NTM4IDkxLjU1NjkgNzUuNTEzOEM5MS4yMTM0IDc2LjI3MzcgODkuNjMzMiA3Ny4xOTAxIDkwLjE1OTkgNzguMDE3MkM5MC42ODY2IDc4Ljg0NDQgOTIuMjIxNCA3OS4yNjkyIDkyLjIyMTQgNzkuMjY5MloiIGZpbGw9IiMxQjE5MTgiPjwvcGF0aD4gPHBhdGggZmlsbC1ydWxlPSJldmVub2RkIiBjbGlwLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik04Mi4xNzYgNzkuMjY5MkM4Mi4xNzYgNzkuMjY5MiA3OC4wMDcxIDc5LjkzOTUgNzUuNjAxNiA3OC4wODQ1QzczLjE5NjIgNzYuMjI5NCA3Mi45Njc1IDc0LjczMTkgNzIuOTY3NSA3NC43MzE5TDgxLjA5OTYgNzMuNzAzNkM4MS4wOTk2IDczLjcwMzYgODEuODU0OSA3NC43NTM4IDgxLjUxMTUgNzUuNTEzOEM4MS4xNjggNzYuMjczNyA3OS41ODc4IDc3LjE5MDEgODAuMTE0NSA3OC4wMTcyQzgwLjY0MTIgNzguODQ0NCA4Mi4xNzYgNzkuMjY5MiA4Mi4xNzYgNzkuMjY5MloiIGZpbGw9IiMxQjE5MTgiPjwvcGF0aD4gPHBhdGggZmlsbC1ydWxlPSJldmVub2RkIiBjbGlwLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0xMjEuNDkgNzUuNDkyMkgyMC42MjNWNjcuODIwOEgxMjEuNDlWNzUuNDkyMloiIGZpbGw9IiMyMUFEQUQiPjwvcGF0aD4gPHBhdGggZmlsbC1ydWxlPSJldmVub2RkIiBjbGlwLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0xNjEuNTEgMjIuODkyNUw3NC4wNDMzIDczLjEzMDZMNzIuMjk1OSA3MC4zMjk1TDEyMS40NDkgNDIuMDk3NkwxMjEuNjM0IDIwLjY2MDRMMTIxLjU3NiAyMC41OTE3VjE1Ljg4NjNDMTIwLjQ5OSAxNi40MjM2IDExOS4yODQgMTYuNzI1MiAxMTcuOTk4IDE2LjcyNTJDMTEzLjU2MSAxNi43MjUyIDEwOS45NjQgMTMuMTI4MSAxMDkuOTY0IDguNjkwNzVDMTA5Ljk2NCA0LjI1MzM1IDExMy41NjEgMC42NTYyNSAxMTcuOTk4IDAuNjU2MjVDMTIyLjQzNiAwLjY1NjI1IDEyNi4wMzMgNC4yNTMzNSAxMjYuMDMzIDguNjkwNzVDMTI2LjAzMyA5LjE3Mjk1IDEyNS45OSA5LjY0NTA1IDEyNS45MDkgMTAuMTA0SDE0Ny4yMTRDMTQ4LjU1MyAxMC4xMDQgMTQ5LjY1IDExLjE5OTkgMTQ5LjY1IDEyLjUzOTZWMjUuODk5NkwxNTkuNzYyIDIwLjA5MTRMMTYxLjUxIDIyLjg5MjVaTTEzNy42MjggMTQuMzk3MkgxNDUuNjJWMjQuMTA4OEwxMzcuNjI4IDE0LjUwODdWMTQuMzk3MlpNMTI1Ljc1IDI1LjYwNDRMMTI1LjYyOSAzOS42OTY5TDEzMy42NDggMzUuMDkxTDEyNS43NSAyNS42MDQ0WiIgZmlsbD0iIzIxQURBRCI+PC9wYXRoPiA8cGF0aCBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGNsaXAtcnVsZT0iZXZlbm9kZCIgZD0iTTIzLjAyOTEgNzMuNTQ4OVY2OS42OTU3SDIzLjgxNzdWNzEuMzAxM0wyNS42ODEzIDY5LjY5NTdIMjYuODEzN0wyNC41ODUyIDcxLjUxMThMMjcuMDg3NSA3My41NDg5SDI1LjgzMTFMMjMuODE3NyA3MS44NTM2VjczLjU0ODlIMjMuMDI5MVpNMjkuODczIDY5LjY5NTdMMzEuODE0NCA3My41NDg5SDMwLjkyMTVMMjkuNTU5NSA3MC43NjQxTDI4LjI2MzUgNzMuNTQ4OUgyNy40ODA4TDI5LjMzMjUgNjkuNjk1N0gyOS44NzNaTTM2LjE2NjQgNzMuNTQ4OVY2OS42OTU3SDM1LjYzMTlMMzMuMjY1NSA3MS45NjcxQzMzLjE2NjUgNzIuMDU0MiAzMy4wOTU5IDcyLjEyNDIgMzMuMDUwNCA3Mi4xNzVDMzMuMDAwMiA3Mi4yMzI0IDMyLjk0NDEgNzIuMzAzIDMyLjg4MjEgNzIuMzg0MkMzMi44ODY3IDcyLjMwNTYgMzIuODkwNyA3Mi4yMjI1IDMyLjg5NjYgNzIuMTMwMUMzMi45MDA2IDcyLjAzOSAzMi45MDUyIDcxLjk3MjQgMzIuOTA4NSA3MS45Mjg4QzMyLjkxMjUgNzEuODY4OCAzMi45MTQ1IDcxLjc5OTUgMzIuOTE0NSA3MS43MTk2VjY5LjY5NTdIMzIuMjExVjczLjU0ODlIMzIuNzQ1NUwzNS4yMTQ5IDcxLjE2NkMzNS4yODYxIDcxLjA5NiAzNS4zMzc2IDcxLjA0MTMgMzUuMzcxOSA3MS4wMDNDMzUuNDIzNCA3MC45NDI5IDM1LjQ2NSA3MC44OTM0IDM1LjQ5NTMgNzAuODUzMkMzNS40OTMzIDcwLjg5NjcgMzUuNDg4NyA3MC45NTU1IDM1LjQ4MjEgNzEuMDI3NEMzNS40NzYyIDcxLjEwMTMgMzUuNDcxNiA3MS4xNTQ4IDM1LjQ2ODkgNzEuMTkwNEMzNS40NjUgNzEuMjY0MyAzNS40NjIzIDcxLjM1NiAzNS40NjIzIDcxLjQ2NTZWNzMuNTQ4OUgzNi4xNjY0Wk0zNy4xNTA0IDczLjU0ODlWNjkuNjk1N0gzNy45MzNWNzEuMTg5MUg0MC4zNzY2VjY5LjY5NTdINDEuMTY0NVY3My41NDg5SDQwLjM3NjZWNzEuODkxMkgzNy45MzNWNzMuNTQ4OUgzNy4xNTA0Wk00NS45ODcxIDczLjU0ODlWNjkuNjk1N0g0NS40NTI2TDQzLjA4NjIgNzEuOTY3MUM0Mi45ODcyIDcyLjA1NDIgNDIuOTE2NiA3Mi4xMjQyIDQyLjg3MSA3Mi4xNzVDNDIuODIwOSA3Mi4yMzI0IDQyLjc2NDggNzIuMzAzIDQyLjcwMjggNzIuMzg0MkM0Mi43MDc0IDcyLjMwNTYgNDIuNzExMyA3Mi4yMjI1IDQyLjcxNjYgNzIuMTMwMUM0Mi43MjEyIDcyLjAzOSA0Mi43MjU5IDcxLjk3MjQgNDIuNzI5MiA3MS45Mjg4QzQyLjczMzEgNzEuODY4OCA0Mi43MzUxIDcxLjc5OTUgNDIuNzM1MSA3MS43MTk2VjY5LjY5NTdINDIuMDMxNlY3My41NDg5SDQyLjU2NjJMNDUuMDM1NSA3MS4xNjZDNDUuMTA2MSA3MS4wOTYgNDUuMTU4MyA3MS4wNDEzIDQ1LjE5MjYgNzEuMDAzQzQ1LjI0NCA3MC45NDI5IDQ1LjI4NTYgNzAuODkzNCA0NS4zMTYgNzAuODUzMkM0NS4zMTQgNzAuODk2NyA0NS4zMDk0IDcwLjk1NTUgNDUuMzAyOCA3MS4wMjc0QzQ1LjI5NjggNzEuMTAxMyA0NS4yOTIyIDcxLjE1NDggNDUuMjg5NiA3MS4xOTA0QzQ1LjI4NTYgNzEuMjY0MyA0NS4yODMgNzEuMzU2IDQ1LjI4MyA3MS40NjU2VjczLjU0ODlINDUuOTg3MVpNNDYuOTcxIDczLjU0ODlWNjkuNjk1N0g0Ny43NTM2VjcxLjE4OTFINTAuMTk3M1Y2OS42OTU3SDUwLjk4NTJWNzMuNTQ4OUg1MC4xOTczVjcxLjg5MTJINDcuNzUzNlY3My41NDg5SDQ2Ljk3MVpNNTEuOTYyNSA3My41NDg5VjY5LjY5NTdINTUuMDMyM0w1NC42NjYxIDcwLjM2ODJINTIuNzQ1MVY3My41NDg5SDUxLjk2MjVaTTU1LjYzMjIgNzAuNjA3QzU1LjYzMjIgNzAuMjU4NiA1NS42ODgzIDcwLjAxOTcgNTUuODAwNSA2OS44OTE3QzU1LjkyMDYgNjkuNzYxMSA1Ni4xNDIzIDY5LjY5NTcgNTYuNDY1NyA2OS42OTU3SDU4Ljk0MDlDNTkuMjY2OSA2OS42OTU3IDU5LjQ4NjcgNjkuNzYxMSA1OS41OTk1IDY5Ljg5MTdDNTkuNzE3NiA3MC4wMTg0IDU5Ljc3NjQgNzAuMjU3MyA1OS43NzY0IDcwLjYwN1Y3Mi42MzgyQzU5Ljc3NjQgNzIuOTg4NiA1OS43MTc2IDczLjIyNzUgNTkuNTk5NSA3My4zNTYyQzU5LjQ4NTQgNzMuNDg0MiA1OS4yNjYzIDczLjU0ODkgNTguOTQwOSA3My41NDg5SDU2LjQ2NTdDNTYuMTQzNiA3My41NDg5IDU1LjkyMTkgNzMuNDg0MiA1NS44MDA1IDczLjM1NjJDNTUuNjg4MyA3My4yMjY5IDU1LjYzMjIgNzIuOTg3MyA1NS42MzIyIDcyLjYzODJWNzAuNjA3Wk01Ni40MTQyIDcyLjgyNDNINTguOTk0NFY3MC4zODI3SDU2LjQxNDJWNzIuODI0M1pNNjMuMzA2MiA3MC4zMjMzSDYxLjUyMTJWNzEuMjQxOUg2My4zMDYyQzYzLjQzODggNzEuMjQxOSA2My41MzE5IDcxLjIyMTQgNjMuNTg2IDcxLjE4MzFDNjMuNjM5NCA3MS4xMzY5IDYzLjY2NTggNzEuMDY1IDYzLjY2NTggNzAuOTY1NFY3MC41OTk4QzYzLjY2NTggNzAuNTAwMSA2My42Mzk0IDcwLjQyNzYgNjMuNTg2IDcwLjM4MkM2My41MzE5IDcwLjM0MzEgNjMuNDM4OCA3MC4zMjMzIDYzLjMwNjIgNzAuMzIzM1pNNjMuMzA2MiA3MS44NzZINjEuNTIxMlY3Mi44NTQ3SDYzLjMwNjJDNjMuNDU3MyA3Mi44NTQ3IDYzLjU1NjkgNzIuODI5NiA2My42MDcxIDcyLjc4MDFDNjMuNjU5MiA3Mi43MjczIDYzLjY4NSA3Mi42MzgyIDYzLjY4NSA3Mi41MTIyVjcyLjIyMTJDNjMuNjg1IDcyLjA5MzEgNjMuNjU5MiA3Mi4wMDM0IDYzLjYwNzEgNzEuOTUxM0M2My41NTU2IDcxLjkwMTEgNjMuNDU2IDcxLjg3NiA2My4zMDYyIDcxLjg3NlpNNjAuNzUyNCA3My41NDg5VjY5LjY5NTdINjMuNjMyOEM2My44OTYxIDY5LjY5NTcgNjQuMDkwMSA2OS43NTU4IDY0LjIxMzUgNjkuODc2NUM2NC4zMzAzIDY5Ljk5NiA2NC4zODkxIDcwLjE4NTQgNjQuMzg5MSA3MC40NDQxVjcwLjkxMzJDNjQuMzg5MSA3MS4wOTM0IDY0LjMzODkgNzEuMjQwNiA2NC4yMzkzIDcxLjM1NDdDNjQuMTM1NyA3MS40NzI4IDYzLjk5MTggNzEuNTQxNSA2My44MDkgNzEuNTYyNkM2NC4wMDMgNzEuNTkyMyA2NC4xNTM1IDcxLjY3MzQgNjQuMjU4NCA3MS44MDI4QzY0LjM2MzMgNzEuOTI4OCA2NC40MTYxIDcyLjA5MzggNjQuNDE2MSA3Mi4zMDE3VjcyLjc5NDZDNjQuNDE2MSA3My4wNDM0IDY0LjMzMzYgNzMuMjMyOCA2NC4xNjc0IDczLjM2MzVDNjQuMDA3NyA3My40ODY5IDYzLjc2MDIgNzMuNTQ4OSA2My40MjQzIDczLjU0ODlINjAuNzUyNFpNNjYuNTM0NCA3Mi4wMTA3SDY4LjAwNkw2Ny4yNzY4IDcwLjQ0MjdMNjYuNTM0NCA3Mi4wMTA3Wk02NS4wMjc5IDczLjU0ODlMNjYuOTI0NCA2OS42OTU3SDY3LjY3ODdMNjkuNjA4MiA3My41NDg5SDY4LjcyOTJMNjguMzI0NyA3Mi43MDQ5SDY2LjE5NTJMNjUuODAzOSA3My41NDg5SDY1LjAyNzlaTTcxLjk0MTYgNzAuMzYwMkg3My43MDA5VjcxLjQzNTlINzEuOTQxNkM3MS44MDcgNzEuNDM1OSA3MS43MTMzIDcxLjQxMzQgNzEuNjYxOCA3MS4zNjg2QzcxLjYxMzcgNzEuMzIxMSA3MS41ODk5IDcxLjI0MTkgNzEuNTg5OSA3MS4xMjk3VjcwLjY2NjRDNzEuNTg5OSA3MC41NTIzIDcxLjYxMzcgNzAuNDcyNCA3MS42NjE4IDcwLjQyNzZDNzEuNzEzMyA3MC4zODI3IDcxLjgwNyA3MC4zNjAyIDcxLjk0MTYgNzAuMzYwMlpNNzQuNDY5NyA3My41NDg5VjY5LjY5NTFINzEuNTk2NUM3MS4zMzA2IDY5LjY5NTEgNzEuMTM1OSA2OS43NTMxIDcxLjAwOTkgNjkuODY4QzcwLjg5MzEgNjkuOTg2MSA3MC44MzQzIDcwLjE3NzUgNzAuODM0MyA3MC40NDI3VjcxLjM0NjFDNzAuODM0MyA3MS42MDQ4IDcwLjg5MzEgNzEuNzkyOSA3MS4wMDk5IDcxLjkxMzdDNzEuMTMxMyA3Mi4wMzMxIDcxLjMyNzMgNzIuMDkzMSA3MS41OTY1IDcyLjA5MzFINzIuMDM0TDcwLjQ4MTkgNzMuNTQ4OUg3MS42MDMxTDcyLjk1NzkgNzIuMDkxOEg3My43MDA5VjczLjU0ODlINzQuNDY5N1oiIGZpbGw9IndoaXRlIj48L3BhdGg+IDxwYXRoIGZpbGwtcnVsZT0iZXZlbm9kZCIgY2xpcC1ydWxlPSJldmVub2RkIiBkPSJNODAuNjk2NSA3My41NDg5VjY5LjY5NTdIODEuNDg1MVY3MS4zMDEzTDgzLjM0ODcgNjkuNjk1N0g4NC40ODE3TDgyLjI1MjYgNzEuNTExOEw4NC43NTQ5IDczLjU0ODlIODMuNDk4NUw4MS40ODUxIDcxLjg1MzZWNzMuNTQ4OUg4MC42OTY1Wk04NS41MDA2IDcwLjYwN0M4NS41MDA2IDcwLjI1ODYgODUuNTU2NyA3MC4wMTk3IDg1LjY2ODIgNjkuODkxN0M4NS43ODkgNjkuNzYxMSA4Ni4wMTA3IDY5LjY5NTcgODYuMzM0MSA2OS42OTU3SDg4LjgwOTRDODkuMTM1NCA2OS42OTU3IDg5LjM1NTEgNjkuNzYxMSA4OS40NjggNjkuODkxN0M4OS41ODYxIDcwLjAxODQgODkuNjQ0OCA3MC4yNTczIDg5LjY0NDggNzAuNjA3VjcyLjYzODJDODkuNjQ0OCA3Mi45ODg2IDg5LjU4NjEgNzMuMjI3NSA4OS40NjggNzMuMzU2MkM4OS4zNTM4IDczLjQ4NDIgODkuMTM0NyA3My41NDg5IDg4LjgwOTQgNzMuNTQ4OUg4Ni4zMzQxQzg2LjAxMjEgNzMuNTQ4OSA4NS43OTAzIDczLjQ4NDIgODUuNjY4MiA3My4zNTYyQzg1LjU1NjcgNzMuMjI2OSA4NS41MDA2IDcyLjk4NzMgODUuNTAwNiA3Mi42MzgyVjcwLjYwN1pNODYuMjgyNiA3Mi44MjQzSDg4Ljg2MjhWNzAuMzgyN0g4Ni4yODI2VjcyLjgyNDNaTTkwLjU2MjEgNzMuNTQ4OVY2OS42OTU3SDkxLjE5NDNMOTIuNzc2NyA3Mi4wMjQ1TDk0LjMyNzUgNjkuNjk1N0g5NC45NTQ0VjczLjU0ODlIOTQuMjMxMVY3MS4xNjZDOTQuMjMxMSA3MS4wOTc0IDk0LjIzMzEgNzEuMDM5OSA5NC4yMzgxIDcwLjk5NTFDOTQuMjQzMSA3MC45MzU3IDk0LjI1IDcwLjg1NTggOTQuMjU2NiA3MC43NTYyQzk0LjIzNTUgNzAuODAxMSA5NC4yMTYzIDcwLjg0NDYgOTQuMTk3OSA3MC44ODY4Qzk0LjE4MDcgNzAuOTI5MSA5NC4xNjI5IDcwLjk2OCA5NC4xNDY0IDcxLjAwM0M5NC4xMDY4IDcxLjA4NDggOTQuMDc4NCA3MS4xMzY5IDk0LjA2MDYgNzEuMTU5NEw5Mi43OTc2IDczLjA4NTZIOTIuNjQwNUw5MS4zNzcgNzEuMTUyMUM5MS4zNDI3IDcxLjEwMzMgOTEuMzAzOCA3MS4wMzI3IDkxLjI1OTYgNzAuOTQxNkM5MS4yMTYgNzAuODYxOCA5MS4xODc3IDcwLjc5OTcgOTEuMTc1MSA3MC43NTYyQzkxLjE4MTEgNzAuODM3NCA5MS4xODc3IDcwLjkxMTkgOTEuMTk0MyA3MC45ODA2VjcxLjE2NlY3My41NDg5SDkwLjU2MjFaTTk2LjU5NjkgNzMuNTQ4OVY3MC40MjAzSDk4LjgyNTNWNzMuNTQ4OUg5OS42MDhWNjkuNjk1N0g5OC43NzMySDk1LjgxNTVWNzAuNjA3VjczLjU0ODlIOTYuNTk2OVpNMTAxLjg0NSA3Mi4wMTA3SDEwMy4zMTdMMTAyLjU4NyA3MC40NDI3TDEwMS44NDUgNzIuMDEwN1pNMTAwLjMzOSA3My41NDg5TDEwMi4yMzUgNjkuNjk1N0gxMDIuOTg5TDEwNC45MiA3My41NDg5SDEwNC4wNEwxMDMuNjM1IDcyLjcwNDlIMTAxLjUwNkwxMDEuMTE1IDczLjU0ODlIMTAwLjMzOVpNMTA1LjY1NiA3My41NDg5VjY5LjY5NTdIMTA2LjQzOFY3MS4xODkxSDEwOC44ODJWNjkuNjk1N0gxMDkuNjdWNzMuNTQ4OUgxMDguODgyVjcxLjg5MTJIMTA2LjQzOFY3My41NDg5SDEwNS42NTZaTTExNC40OTIgNzMuNTQ4OVY2OS42OTU3SDExMy45NThMMTExLjU5MSA3MS45NjcxQzExMS40OTIgNzIuMDU0MiAxMTEuNDIyIDcyLjEyNDIgMTExLjM3NyA3Mi4xNzVDMTExLjMyNyA3Mi4yMzI0IDExMS4yNyA3Mi4zMDMgMTExLjIwOCA3Mi4zODQyQzExMS4yMTMgNzIuMzA1NiAxMTEuMjE3IDcyLjIyMjUgMTExLjIyMiA3Mi4xMzAxQzExMS4yMjYgNzIuMDM5IDExMS4yMzEgNzEuOTcyNCAxMTEuMjM0IDcxLjkyODhDMTExLjIzOCA3MS44Njg4IDExMS4yNDEgNzEuNzk5NSAxMTEuMjQxIDcxLjcxOTZWNjkuNjk1N0gxMTAuNTM3VjczLjU0ODlIMTExLjA3MkwxMTMuNTQyIDcxLjE2NkMxMTMuNjEyIDcxLjA5NiAxMTMuNjY0IDcxLjA0MTMgMTEzLjY5OCA3MS4wMDNDMTEzLjc0OSA3MC45NDI5IDExMy43OTEgNzAuODkzNCAxMTMuODIyIDcwLjg1MzJDMTEzLjgxOSA3MC44OTY3IDExMy44MTUgNzAuOTU1NSAxMTMuODA4IDcxLjAyNzRDMTEzLjgwMiA3MS4xMDEzIDExMy43OTggNzEuMTU0OCAxMTMuNzk1IDcxLjE5MDRDMTEzLjc5MSA3MS4yNjQzIDExMy43ODkgNzEuMzU2IDExMy43ODkgNzEuNDY1NlY3My41NDg5SDExNC40OTJaTTExNy4wNzMgNzAuMzYwMkgxMTguODMyVjcxLjQzNTlIMTE3LjA3M0MxMTYuOTM4IDcxLjQzNTkgMTE2Ljg0NSA3MS40MTM0IDExNi43OTMgNzEuMzY4NkMxMTYuNzQ1IDcxLjMyMTEgMTE2LjcyMSA3MS4yNDE5IDExNi43MjEgNzEuMTI5N1Y3MC42NjY0QzExNi43MjEgNzAuNTUyMyAxMTYuNzQ1IDcwLjQ3MjQgMTE2Ljc5MyA3MC40Mjc2QzExNi44NDUgNzAuMzgyNyAxMTYuOTM4IDcwLjM2MDIgMTE3LjA3MyA3MC4zNjAyWk0xMTkuNjAxIDczLjU0ODlWNjkuNjk1MUgxMTYuNzI4QzExNi40NjIgNjkuNjk1MSAxMTYuMjY3IDY5Ljc1MzEgMTE2LjE0MSA2OS44NjhDMTE2LjAyNCA2OS45ODYxIDExNS45NjYgNzAuMTc3NSAxMTUuOTY2IDcwLjQ0MjdWNzEuMzQ2MUMxMTUuOTY2IDcxLjYwNDggMTE2LjAyNCA3MS43OTI5IDExNi4xNDEgNzEuOTEzN0MxMTYuMjYzIDcyLjAzMzEgMTE2LjQ1OSA3Mi4wOTMxIDExNi43MjggNzIuMDkzMUgxMTcuMTY2TDExNS42MTQgNzMuNTQ4OUgxMTYuNzM0TDExOC4wODkgNzIuMDkxOEgxMTguODMyVjczLjU0ODlIMTE5LjYwMVoiIGZpbGw9IndoaXRlIj48L3BhdGg+IDxwYXRoIGZpbGwtcnVsZT0iZXZlbm9kZCIgY2xpcC1ydWxlPSJldmVub2RkIiBkPSJNNS41MjY0OSAyOS43MDYzVjUwLjg0SDIwLjYyNzlWMjkuNzA2M0gyNS45MjY2VjY1LjE1NjdIMjAuNjI3OVY1NC45OTFINS44Nzk1OUMzLjY3NTI5IDU0Ljk5MSAyLjE5MzM4IDU0LjU5NDUgMS40MjcwOCA1My44NTAxQzAuNjM3OTg0IDUzLjA4MzggMC4yMjc3ODMgNTEuNjc4OSAwLjIyNzc4MyA0OS42MTFWMjkuNzA2M0g1LjUyNjQ5WiIgZmlsbD0iIzFCMTkxOCI+PC9wYXRoPiA8cGF0aCBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGNsaXAtcnVsZT0iZXZlbm9kZCIgZD0iTTQ5LjMzNzUgNjEuNzAzOFY0Ni44Nzg0SDQ2Ljk4MUwzNi41NDY2IDU1LjYxNzVDMzYuMTExMSA1NS45NTI3IDM1Ljc5OTYgNTYuMjIwNyAzNS41OTkgNTYuNDE3M0MzNS4zNzg2IDU2LjYzNzcgMzUuMTI5MiA1Ni45MTAyIDM0Ljg1NjYgNTcuMjIxN0MzNC44NzU4IDU2LjkyMDEgMzQuODk0OSA1Ni41OTk0IDM0LjkxODcgNTYuMjQ1MUMzNC45Mzc4IDU1Ljg5NTMgMzQuOTU2OSA1NS42MzY2IDM0Ljk3MTUgNTUuNDY5QzM0Ljk5MDYgNTUuMjM5NCAzNS4wMDA1IDU0Ljk3MDggMzUuMDAwNSA1NC42NjQ2VjQ2Ljg3ODRIMzEuODk3VjYxLjcwMzhIMzQuMjUzNUw0NS4xNDI1IDUyLjUzMzhDNDUuNDUzMyA1Mi4yNjUyIDQ1LjY4MzYgNTIuMDU0NyA0NS44MzIxIDUxLjkwNjJDNDYuMDYxOCA1MS42NzY2IDQ2LjI0MzkgNTEuNDg1MiA0Ni4zNzc4IDUxLjMzMTRDNDYuMzY3OSA1MS40OTkxIDQ2LjM0ODggNTEuNzI0MSA0Ni4zMjA0IDUyLjAwMTlDNDYuMjkxNCA1Mi4yODQzIDQ2LjI3MjMgNTIuNDkwMiA0Ni4yNjMgNTIuNjI5NUM0Ni4yNDM5IDUyLjkxMTkgNDYuMjM0IDUzLjI2NjMgNDYuMjM0IDUzLjY4OFY2MS43MDM4SDQ5LjMzNzVaIiBmaWxsPSIjMUIxOTE4Ij48L3BhdGg+IDxwYXRoIGZpbGwtcnVsZT0iZXZlbm9kZCIgY2xpcC1ydWxlPSJldmVub2RkIiBkPSJNNjcuMTcyNSA0OS41MjEzSDU3Ljg2MzNWNTguOTE3SDY3LjE3MjVWNTUuNzI3N0w3MC42MTk5IDU2LjQ0MTFWNTguMTkzOEM3MC42MTk5IDU5LjUzOTMgNzAuMzcxMSA2MC40NTg1IDY5Ljg2ODIgNjAuOTYxNEM2OS4zMzcgNjEuNDU1IDY4LjM1OTcgNjEuNzAzOCA2Ni45Mzc2IDYxLjcwMzhINTguMDk4MkM1Ni42NzYyIDYxLjcwMzggNTUuNjk4OCA2MS40NTUgNTUuMTY3NiA2MC45NjE0QzU0LjY2NDggNjAuNDU4NSA1NC40MTYgNTkuNTM5MyA1NC40MTYgNTguMTk4NFY1MC4zODM4QzU0LjQxNiA0OS4wNDc1IDU0LjY2NDggNDguMTI4MyA1NS4xNjc2IDQ3LjYzMDFDNTUuNjk0MiA0Ny4xMjcyIDU2LjY3MDkgNDYuODc4NCA1OC4wOTgyIDQ2Ljg3ODRINjYuOTM3NkM2OC4zNjUgNDYuODc4NCA2OS4zNDE2IDQ3LjEyNzIgNjkuODY4MiA0Ny42MzAxQzcwLjM3MTEgNDguMTI4MyA3MC42MTk5IDQ5LjA0NzUgNzAuNjE5OSA1MC4zODM4VjUxLjc5MTRMNjcuMTcyNSA1Mi4zNDI0VjQ5LjUyMTNaIiBmaWxsPSIjMUIxOTE4Ij48L3BhdGg+IDxwYXRoIGZpbGwtcnVsZT0iZXZlbm9kZCIgY2xpcC1ydWxlPSJldmVub2RkIiBkPSJNODMuODI5OSA0OS41MjEzVjYxLjcwMzhIODAuMzgyNVY0OS41MjEzSDczLjU3M1Y0Ni44Nzg0SDkwLjY2MzFWNDkuNTIxM0g4My44Mjk5WiIgZmlsbD0iIzFCMTkxOCI+PC9wYXRoPiA8cGF0aCBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGNsaXAtcnVsZT0iZXZlbm9kZCIgZD0iTTkzLjM2MTMgNTAuMzgzOEM5My4zNjEzIDQ5LjA0MjkgOTMuNjEwNyA0OC4xMjM3IDk0LjEwMzcgNDcuNjMwMUM5NC42MzQ5IDQ3LjEyNzIgOTUuNjEyMiA0Ni44Nzg0IDk3LjAzODkgNDYuODc4NEgxMDcuOTUyQzEwOS4zODkgNDYuODc4NCAxMTAuMzU2IDQ3LjEyNzIgMTEwLjg1NCA0Ny42MzAxQzExMS4zNzYgNDguMTE4NCAxMTEuNjM1IDQ5LjAzODMgMTExLjYzNSA1MC4zODM4VjU4LjE5ODRDMTExLjYzNSA1OS41NDkyIDExMS4zNzYgNjAuNDY4NCAxMTAuODU0IDYwLjk2MTRDMTEwLjM1MSA2MS40NTUgMTA5LjM4NCA2MS43MDM4IDEwNy45NTIgNjEuNzAzOEg5Ny4wMzg5Qzk1LjYxNjggNjEuNzAzOCA5NC42NDAyIDYxLjQ1NSA5NC4xMDM3IDYwLjk2MTRDOTMuNjEwNyA2MC40NjM4IDkzLjM2MTMgNTkuNTQzOSA5My4zNjEzIDU4LjE5ODRWNTAuMzgzOFpNOTYuODA5MiA1OC45MTdIMTA4LjE4N1Y0OS41MjEzSDk2LjgwOTJWNTguOTE3WiIgZmlsbD0iIzFCMTkxOCI+PC9wYXRoPiA8cGF0aCBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGNsaXAtcnVsZT0iZXZlbm9kZCIgZD0iTTEyMS4zOTIgNDguOTk5NEwxNDkuNzk0IDMyLjI1MjRWNTcuMTM1MkgxNTQuNTE5VjY1LjI2ODFIMTQ5Ljc5NFY2MS41NDI0SDEyMS4zOTJWNjUuMjY4MUgxMTYuMzg2VjU3LjEzNTJIMTIxLjM5MlY0OC45OTk0Wk0xMjYuODM2IDU3LjEzNTJIMTQ0LjM0MVYzOS44NDIxTDEyNi44MzYgNTAuMDcyMVY1Ny4xMzUyWiIgZmlsbD0iIzFCMTkxOCI+PC9wYXRoPiA8cGF0aCBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGNsaXAtcnVsZT0iZXZlbm9kZCIgZD0iTTE1OC4xNTYgNjEuNzAzOFY0Ni44Nzg0SDE3My4zMjdWNDkuNDA2NUgxNjEuNjA0VjUyLjcxMDZIMTY4LjQ0N1Y1NS4yMzk0SDE2MS42MDRWNTguOTE3SDE3My40NzVWNjEuNzAzOEgxNTguMTU2WiIgZmlsbD0iIzFCMTkxOCI+PC9wYXRoPiA8cGF0aCBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGNsaXAtcnVsZT0iZXZlbm9kZCIgZD0iTTE4Ni42ODUgNDYuODc4NEwxOTUuMjQyIDYxLjcwMzhIMTkxLjMwNkwxODUuMzAxIDUwLjk4N0wxNzkuNTg4IDYxLjcwMzhIMTc2LjEzNUwxODQuMyA0Ni44Nzg0SDE4Ni42ODVaIiBmaWxsPSIjMUIxOTE4Ij48L3BhdGg+IDwvc3ZnPiA="><small id="roleName"></small></div><button id="mobileToggle" aria-expanded="false" aria-controls="sectionsNav">Разделы ▾</button><nav id="sectionsNav" aria-label="Разделы кабинета"></nav><div class="device"><output id="codeStatus"></output></div></aside><div id="work" hidden><h1 id="pageTitle"></h1></div><p id="loginNote" role="status">Открываем кабинет…</p>');
 const inventoryPane=document.querySelector('main');inventoryPane.id='inventoryPane';
 inventoryPane.querySelector('header').remove();inventoryPane.append(document.querySelector('footer'));
@@ -376,6 +657,7 @@ function showPane(id){
  el('pageTitle').textContent=sections[id];document.title=sections[id]+' · ЧистоДел';
  el('rail').classList.remove('expanded');el('mobileToggle').setAttribute('aria-expanded','false');
  if(id==='equipmentPane'){siteOptions(el('eqSite'));equipmentLoad()}if(id==='purchase')siteOptions(el('extraSite'));
+ if(id==='dayPane'||id==='visitsPane')renderWork(id);
  if(id==='staffpanel'){staffChoices();staffLoad()}if(id==='homepane')homeLoad();if(id==='stockoverview')loadWarehouse();if(id==='schedule')scheduleLoad();
  if(id==='inventoryPane'&&!site&&el('site').value)el('site').onchange();
  window.scrollTo(0,0);
